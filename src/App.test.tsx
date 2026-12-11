@@ -79,7 +79,7 @@ describe('App full DOM render with KJV New Testament', () => {
 
     const nodeEls = container.querySelectorAll('g.graph-node');
     expect(nodeEls.length).toBeGreaterThan(5);
-    expect(container.textContent).toContain('Word Proximity Explorer');
+    expect(container.textContent).toContain('Scripture Web');
     expect(container.textContent).not.toContain('Something went wrong');
 
     // Click "Thematic Map" and verify Thematic Clusters legend renders

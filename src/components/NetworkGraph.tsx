@@ -397,7 +397,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       svgRef.current,
       dimensions.width,
       dimensions.height,
-      `word-proximity-${slugifyFilename(selectedWord ?? 'network', 'network')}`,
+      `scripture-web-${slugifyFilename(selectedWord ?? 'network', 'network')}`,
       'svg',
       true
     );
@@ -408,7 +408,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       svgRef.current,
       dimensions.width,
       dimensions.height,
-      `word-proximity-${slugifyFilename(selectedWord ?? 'network', 'network')}`,
+      `scripture-web-${slugifyFilename(selectedWord ?? 'network', 'network')}`,
       'png',
       true
     );

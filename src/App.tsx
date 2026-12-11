@@ -537,7 +537,7 @@ export function App() {
   }, [scope, customTitle, activeAuthorOption, viewMode]);
 
   useEffect(() => {
-    document.title = `${activeScopeSubtitle} — Word Proximity Explorer`;
+    document.title = `${activeScopeSubtitle} — Scripture Web`;
   }, [activeScopeSubtitle]);
 
   if (loading) {
@@ -592,7 +592,7 @@ export function App() {
             </div>
             <div className="hidden sm:block">
               <h1 className="font-serif-editorial text-lg font-semibold leading-tight text-[#1F1C18]">
-                Word Proximity Explorer
+                Scripture Web
               </h1>
               <p className="max-w-[260px] truncate text-[11px] text-[#7A6F61]">
                 {activeScopeSubtitle}

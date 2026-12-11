@@ -1,6 +1,6 @@
 {
-  "name": "Word Proximity Explorer",
-  "short_name": "Word Proximity",
+  "name": "Scripture Web",
+  "short_name": "Scripture Web",
   "description": "Explore scriptural word connections, thematic networks, and author styles across the Bible, Book of Mormon, and custom texts.",
   "start_url": "/",
   "display": "standalone",

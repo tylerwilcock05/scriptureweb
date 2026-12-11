@@ -531,7 +531,7 @@ describe('UI and worker helpers', () => {
         createdAt: '2026-01-01T00:00:00.000Z',
       },
     ]);
-    expect(md).toContain('# Scripture Word Proximity Study Notes');
+    expect(md).toContain('# Scripture Web Study Notes');
     expect(md).toContain('## John 3:16');
     expect(md).toContain('> For God so loved the world...');
     expect(md).toContain('Core gospel promise.');

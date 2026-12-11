@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'word-proximity-shell-v1';
+const SHELL_CACHE = 'scripture-web-shell-v1';
 const DATA_CACHE = 'scripture-corpus-v1';
 
 self.addEventListener('install', (event) => {
