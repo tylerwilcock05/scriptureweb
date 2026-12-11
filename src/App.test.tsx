@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+describe('App full DOM render with KJV New Testament', () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot> | null = null;
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+
+  const waitForText = async (expected: string, timeoutMs = 2000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (container.textContent?.includes(expected)) return;
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+    }
+  };
+
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    window.history.replaceState(null, '', '/');
+    window.localStorage.clear();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    };
+
+    const raw = readFileSync(
+      resolve(process.cwd(), 'public/data/kjv-new-testament.json'),
+      'utf-8'
+    );
+    const jsonData = JSON.parse(raw);
+    const bibleAuthorsData = JSON.parse(
+      readFileSync(resolve(process.cwd(), 'public/data/bible-authors.json'), 'utf-8')
+    );
+
+    (globalThis as unknown as { fetch: unknown }).fetch = vi.fn().mockImplementation(
+      async (url: string) => ({
+        ok: true,
+        json: async () => (url.includes('bible-authors') ? bibleAuthorsData : jsonData),
+      })
+    );
+  });
+
+  afterEach(() => {
+    if (root) {
+      act(() => {
+        root!.unmount();
+      });
+      root = null;
+    }
+    errorSpy.mockRestore();
+    container.remove();
+  });
+
+  it('mounts cleanly, exercises all modes, cluster legend, bridge words, and journal', async () => {
+    root = createRoot(container);
+
+    await act(async () => {
+      root!.render(
+        React.createElement(ErrorBoundary, null, React.createElement(App))
+      );
+    });
+
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 120));
+    });
+
+    const nodeEls = container.querySelectorAll('g.graph-node');
+    expect(nodeEls.length).toBeGreaterThan(5);
+    expect(container.textContent).toContain('Word Proximity Explorer');
+    expect(container.textContent).not.toContain('Something went wrong');
+
+    // Click "Thematic Map" and verify Thematic Clusters legend renders
+    const buttons = () => Array.from(container.querySelectorAll('button'));
+    const thematicBtn = buttons().find((b) => b.textContent?.includes('Thematic Map'));
+    expect(thematicBtn).toBeDefined();
+
+    await act(async () => {
+      thematicBtn!.click();
+      await new Promise((r) => setTimeout(r, 80));
+    });
+
+    const globalNodes = container.querySelectorAll('g.graph-node');
+    expect(globalNodes.length).toBeGreaterThan(15);
+    expect(container.textContent).toContain('Thematic Clusters');
+
+    // Click a node in the graph and verify inspector updates
+    await act(async () => {
+      globalNodes[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('Closest Related Words');
+
+    // Switch to "Bridge Words" mode and verify SVG diagram + ranked bridge cards
+    const bridgeBtn = buttons().find((b) => b.textContent?.includes('Bridge Words'));
+    expect(bridgeBtn).toBeDefined();
+    await act(async () => {
+      bridgeBtn!.click();
+    });
+    await waitForText('Bridge Words Explorer');
+    expect(container.textContent).toContain('Bridge Words Explorer');
+    expect(container.textContent).toContain('Proximity Bridge Flow');
+
+    // Switch to "Compare Writers" mode
+    const compareBtn = buttons().find((b) => b.textContent?.includes('Compare Writers'));
+    expect(compareBtn).toBeDefined();
+    await act(async () => {
+      compareBtn!.click();
+    });
+    await waitForText('Matthew');
+    expect(container.textContent).toContain('Matthew');
+    expect(container.textContent).toContain('Luke');
+    expect(container.textContent).toContain('John');
+    expect(container.textContent).toContain('Paul');
+    expect(container.textContent).toContain('James');
+    expect(container.textContent).toContain('Peter');
+
+    // Activate Sermon on the Mount study lens and inspect passages + bookmark into Journal
+    const sermonBtn = buttons().find((b) => b.textContent?.includes('Sermon on the Mount'));
+    expect(sermonBtn).toBeDefined();
+    await act(async () => {
+      sermonBtn!.click();
+      await new Promise((r) => setTimeout(r, 60));
+    });
+    expect(container.textContent).toContain('Study Lens · Sermon on the Mount');
+    expect(window.location.search).toContain('scope=lens%3Asermon-mount');
+
+    const passagesTabBtn = buttons().find((b) => b.textContent?.includes('Passages'));
+    expect(passagesTabBtn).toBeDefined();
+    await act(async () => {
+      passagesTabBtn!.click();
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(container.textContent).toContain('Across the 27 Books');
+
+    // Bookmark a verse into Study Journal
+    const bookmarkBtn = container.querySelector('button[title="Bookmark verse in Journal"]');
+    expect(bookmarkBtn).not.toBeNull();
+    await act(async () => {
+      (bookmarkBtn as HTMLButtonElement).click();
+    });
+
+    const journalTabBtn = buttons().find((b) => b.textContent?.includes('Journal'));
+    expect(journalTabBtn).toBeDefined();
+    await act(async () => {
+      journalTabBtn!.click();
+    });
+    expect(container.textContent).toContain('Export .md');
+    expect(container.querySelectorAll('textarea').length).toBeGreaterThan(0);
+
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    await act(async () => {
+      root!.unmount();
+      root = null;
+    });
+  }, 15000);
+});

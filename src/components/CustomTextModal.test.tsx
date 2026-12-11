@@ -1,0 +1,196 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { CustomTextModal } from './CustomTextModal';
+
+describe('CustomTextModal', () => {
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+  });
+
+  it('renders nothing when closed', () => {
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: false,
+          initialTitle: 'Custom',
+          initialText: '',
+          onClose: vi.fn(),
+          onApply: vi.fn(),
+        })
+      );
+    });
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('validates empty text, loads sample passage, and applies custom text', async () => {
+    const onClose = vi.fn();
+    const onApply = vi.fn();
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: true,
+          initialTitle: 'Notes',
+          initialText: '',
+          onClose,
+          onApply,
+        })
+      );
+    });
+
+    const buttons = Array.from(container.querySelectorAll('button'));
+    const submitBtn = buttons.find((b) => b.textContent?.includes('Analyze Text'))!;
+    expect(submitBtn).toBeDefined();
+
+    // Empty submit displays validation message
+    await act(async () => {
+      submitBtn.click();
+    });
+    expect(container.textContent).toContain('Please paste some text or upload a file');
+    expect(onApply).not.toHaveBeenCalled();
+
+    // Load Sample populates 1 Corinthians 13 and clears validation error
+    const sampleBtn = buttons.find((b) => b.textContent?.includes('Load Sample'))!;
+    await act(async () => {
+      sampleBtn.click();
+    });
+    const titleInput = container.querySelector('input[type="text"]') as HTMLInputElement;
+    const textArea = container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(titleInput.value).toBe('1 Corinthians 13 (Charity)');
+    expect(textArea.value).toContain('Charity suffereth long');
+
+    await act(async () => {
+      submitBtn.click();
+    });
+    expect(onApply).toHaveBeenCalledWith(
+      '1 Corinthians 13 (Charity)',
+      expect.stringContaining('Charity suffereth long')
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('imports uploaded .txt file content and derives document title', async () => {
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: true,
+          initialTitle: 'Custom',
+          initialText: '',
+          onClose,
+          onApply,
+        })
+      );
+    });
+
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['Faith, hope, and charity abide forever.'], 'sermon-notes.txt', {
+      type: 'text/plain',
+    });
+    Object.defineProperty(file, 'text', {
+      value: async () => 'Faith, hope, and charity abide forever.',
+    });
+
+    Object.defineProperty(fileInput, 'files', {
+      value: [file],
+      configurable: true,
+    });
+
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    const titleInput = container.querySelector('input[type="text"]') as HTMLInputElement;
+    const textArea = container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(titleInput.value).toBe('sermon-notes');
+    expect(textArea.value).toContain('Faith, hope, and charity');
+  });
+
+  it('resets unsaved draft state on reopen and closes on Escape / backdrop click', async () => {
+    const onClose = vi.fn();
+    const onApply = vi.fn();
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: true,
+          initialTitle: 'Original Title',
+          initialText: 'Original scripture text.',
+          onClose,
+          onApply,
+        })
+      );
+    });
+
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog!.getAttribute('aria-modal')).toBe('true');
+
+    // Modify textarea without applying
+    const textArea = container.querySelector('textarea') as HTMLTextAreaElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        'value'
+      )?.set;
+      setter?.call(textArea, 'Unsaved temporary draft');
+      textArea.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(textArea.value).toBe('Unsaved temporary draft');
+
+    // Escape triggers onClose
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Clicking backdrop also closes
+    await act(async () => {
+      (dialog as HTMLElement).click();
+    });
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    // Reopening restores original initialText instead of stale edits
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: false,
+          initialTitle: 'Original Title',
+          initialText: 'Original scripture text.',
+          onClose,
+          onApply,
+        })
+      );
+    });
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: true,
+          initialTitle: 'Original Title',
+          initialText: 'Original scripture text.',
+          onClose,
+          onApply,
+        })
+      );
+    });
+    const reopenedTextarea = container.querySelector('textarea') as HTMLTextAreaElement;
+    expect(reopenedTextarea.value).toBe('Original scripture text.');
+  });
+});

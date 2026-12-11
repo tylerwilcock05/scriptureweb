@@ -1,0 +1,1065 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React, { StrictMode, act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BridgeWordsView, formatBridgeMarkdown } from './BridgeWordsView';
+import { ErrorBoundary } from './ErrorBoundary';
+import { InspectorPanel } from './InspectorPanel';
+import { NetworkGraph } from './NetworkGraph';
+import {
+  WritersComparisonView,
+  formatAuthorDiffMarkdown,
+  formatAuthorGridCsv,
+  formatAuthorGridMarkdown,
+} from './WritersComparisonView';
+import { useAuthorComparison } from '../hooks/useAuthorComparison';
+import { useProximityAnalysis } from '../hooks/useProximityAnalysis';
+import { useScriptureData } from '../hooks/useScriptureData';
+import { BASE_INITIAL_SETTINGS } from '../hooks/useUrlSync';
+import { createAuthorCompareWorkerState } from '../workers/authorCompareWorker';
+import { createProximityWorkerState } from '../workers/proximityWorker';
+import { parseCustomTextToSegments } from '../analysis/corpusLoader';
+import type { BridgeWordItem, RelatedWordItem } from '../types/corpus';
+
+describe('Secondary components, worker comparison, and data hook', () => {
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+
+  afterEach(() => {
+    container.remove();
+  });
+
+  it('catches render errors cleanly in ErrorBoundary', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Broken: React.FC = () => {
+      throw new Error('Boom test error');
+    };
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(React.createElement(ErrorBoundary, null, React.createElement(Broken)));
+    });
+
+    expect(container.textContent).toContain('Something went wrong');
+    expect(container.textContent).toContain('Boom test error');
+    expect(container.textContent).toContain('Reload Page');
+    expect(container.textContent).toContain('Reset Saved Settings & Reload');
+    spy.mockRestore();
+  });
+
+  it('supports BridgeWordsView substring autocomplete, BoM presets, and Markdown export', async () => {
+    const onChangePair = vi.fn();
+    const bridges: BridgeWordItem[] = [
+      {
+        word: 'faith',
+        displayWord: 'Faith',
+        frequency: 42,
+        scoreToA: 12,
+        scoreToB: 10,
+        bridgeScore: 11,
+        countWithA: 8,
+        countWithB: 7,
+        avgDistToA: 2.1,
+        avgDistToB: 2.5,
+        sharedVerseCount: 3,
+      },
+    ];
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        React.createElement(BridgeWordsView, {
+          vocabulary: [
+            { id: 0, word: 'jesus christ', displayWord: 'Jesus Christ', frequency: 88 },
+            { id: 1, word: 'grace', displayWord: 'Grace', frequency: 55 },
+            { id: 2, word: 'peace', displayWord: 'Peace', frequency: 34 },
+          ],
+          bridges,
+          scope: 'bom',
+          wordA: 'grace',
+          wordB: 'peace',
+          displayA: 'Grace',
+          displayB: 'Peace',
+          hasA: true,
+          hasB: true,
+          onChangePair,
+          onInspectBridgeLink: vi.fn(),
+          onFocusWordInGraph: vi.fn(),
+        })
+      );
+    });
+
+    // Scoped BoM presets render
+    expect(container.textContent).toContain('Atonement ↔ Repentance');
+    expect(container.textContent).toContain('Export .md');
+
+    // Focus first bridge input and type substring "christ" -> matches "Jesus Christ"
+    const inputA = container.querySelector(
+      'input[aria-label="First bridge word"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      inputA.focus();
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(inputA, 'christ');
+      inputA.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    const matchBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Jesus Christ')
+    );
+    expect(matchBtn).toBeDefined();
+
+    await act(async () => {
+      matchBtn!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(onChangePair).toHaveBeenCalledWith('jesus christ', 'peace');
+
+    const md = formatBridgeMarkdown('Grace', 'Peace', bridges);
+    expect(md).toContain('# Bridge Words: "Grace" ↔ "Peace"');
+    expect(md).toContain('**Faith** (42× total)');
+    expect(md).toContain('All 3 in 3 verses');
+  });
+
+  it('shows friendly scripture prompt for custom scope in WritersComparisonView and formats diff Markdown', () => {
+    const onSwitchToScripture = vi.fn();
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        React.createElement(WritersComparisonView, {
+          books: [],
+          scope: 'custom',
+          settings: BASE_INITIAL_SETTINGS,
+          focalWord: 'grace',
+          bibleAuthors: null,
+          bomAuthors: null,
+          bomAuthorMode: 'speakers',
+          onChangeBomAuthorMode: vi.fn(),
+          onSelectWord: vi.fn(),
+          onInspectAuthorPair: vi.fn(),
+          onSwitchToScripture,
+        })
+      );
+    });
+
+    expect(container.textContent).toContain('Author Comparison Uses Scripture Collections');
+    const switchBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Switch to New Testament Authors')
+    )!;
+    act(() => {
+      switchBtn.click();
+    });
+    expect(onSwitchToScripture).toHaveBeenCalledTimes(1);
+
+    const item = (word: string): RelatedWordItem => ({
+      word,
+      displayWord: word,
+      frequency: 12,
+      cooccurrenceCount: 3,
+      distanceWeightedScore: 8,
+      pmiScore: 1.5,
+      score: 8,
+      avgDistance: 2.2,
+    });
+    const md = formatAuthorDiffMarkdown(
+      {
+        cardA: {
+          bucket: {
+            id: 'bible:Paul',
+            name: 'Paul',
+            subtitle: 'Romans–Philemon',
+            volume: 'Bible',
+            wordCountEstimate: 30000,
+            segments: [],
+          },
+          resolvedFocalWord: 'grace',
+          wordCount: 80,
+          displayWord: 'Grace',
+          perThousandWords: 2.5,
+          totalRawTokens: 32000,
+          related: [item('peace')],
+        },
+        cardB: {
+          bucket: {
+            id: 'bible:James',
+            name: 'James',
+            subtitle: 'James',
+            volume: 'Bible',
+            wordCountEstimate: 2300,
+            segments: [],
+          },
+          resolvedFocalWord: 'grace',
+          wordCount: 2,
+          displayWord: 'Grace',
+          perThousandWords: 0.9,
+          totalRawTokens: 2300,
+          related: [item('humble')],
+        },
+        shared: [
+          { word: 'faith', displayWord: 'Faith', a: item('faith'), b: item('faith') },
+        ],
+        uniqueA: [item('peace')],
+        uniqueB: [item('humble')],
+      },
+      'Grace'
+    );
+    expect(md).toContain('# Author Comparison: Paul vs. James (Focus: "Grace")');
+    expect(md).toContain('## Shared Themes (1)');
+    expect(md).toContain('## Unique to Paul (1)');
+    expect(md).toContain('## Unique to James (1)');
+  });
+
+  it('computes per-author metrics, companion lists, and full diffContext inside authorCompareWorker state', () => {
+    const state = createAuthorCompareWorkerState();
+    expect(
+      state.handleMessage({
+        type: 'SET_BUCKETS',
+        buckets: [
+          {
+            id: 'author-a',
+            segments: parseCustomTextToSegments('Grace and peace abound with faith.', 'A'),
+          },
+          {
+            id: 'author-b',
+            segments: parseCustomTextToSegments('Faith and works abide in love.', 'B'),
+          },
+        ],
+      })
+    ).toBeNull();
+
+    const res = state.handleMessage({
+      type: 'QUERY',
+      requestId: 1,
+      settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+      focalWord: 'faith',
+      diffPair: ['author-a', 'author-b'],
+    });
+
+    expect(res).not.toBeNull();
+    expect(res!.cards).toHaveLength(2);
+    expect(res!.cards[0].wordCount).toBe(1);
+    expect(res!.cards[0].related.map((r) => r.word)).toContain('grace');
+    expect(res!.cards[1].related.map((r) => r.word)).toContain('love');
+    expect(res!.diffContext?.bucketIdA).toBe('author-a');
+    expect(res!.diffContext?.fullRelatedB.map((r) => r.word)).toContain('work');
+  });
+
+  it('loads NT and Bible authors cleanly via useScriptureData hook', async () => {
+    const sampleBook = [{ name: 'John', abbrev: 'John', chapters: [['In the beginning was the Word.']] }];
+    const sampleAuthors = { writers: ['John'], chapters: { John: ['John'] } };
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => (String(url).includes('bible-authors') ? sampleAuthors : sampleBook),
+    })) as unknown as typeof fetch;
+
+    let latestState: ReturnType<typeof useScriptureData> | null = null;
+    function HookReader() {
+      latestState = useScriptureData('all');
+      return null;
+    }
+
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(React.createElement(HookReader));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    expect(latestState!.loading).toBe(false);
+    expect(latestState!.loadError).toBeNull();
+    expect(latestState!.ntBooks).toHaveLength(1);
+    expect(latestState!.bibleAuthors?.writers).toEqual(['John']);
+
+    globalThis.fetch = prevFetch;
+  });
+
+  it('supports InspectorPanel passage sort toggle, filter input, and full chapter reader dialog', async () => {
+    const onChangePassageSort = vi.fn();
+    const onChangePassageQuery = vi.fn();
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        React.createElement(InspectorPanel, {
+          activeTab: 'passages',
+          onChangeTab: vi.fn(),
+          allBooks: [
+            {
+              name: 'John',
+              abbrev: 'John',
+              chapters: [
+                ['Chapter one verse.'],
+                ['Chapter two verse.'],
+                [
+                  'Verse one.',
+                  'Verse two.',
+                  ...Array.from({ length: 13 }, (_, idx) => `Verse ${idx + 3}.`),
+                  'For God so loved the world, that he gave his only begotten Son.',
+                ],
+              ],
+            },
+          ],
+          isCustomScope: false,
+          selectedWord: 'god',
+          selectedWordDisplay: 'God',
+          selectedWordFreq: 10,
+          focalWord: 'god',
+          isFocalWord: true,
+          relatedWords: [],
+          selectedPair: ['god', 'love'],
+          selectedPairDisplays: ['God', 'Love'],
+          evidenceResult: {
+            totalCount: 1,
+            bookCounts: { John: 1 },
+            matches: [
+              {
+                segmentId: 'John:3:16',
+                reference: 'John 3:16',
+                bookName: 'John',
+                chapter: 3,
+                verse: 16,
+                author: 'John',
+                text: 'For God so loved the world, that he gave his only begotten Son.',
+                minDistance: 2,
+                occurrences: [],
+                highlights: [
+                  { start: 4, end: 7, role: 'a' },
+                  { start: 11, end: 16, role: 'b' },
+                ],
+              },
+            ],
+          },
+          bookFilter: null,
+          onChangeBookFilter: vi.fn(),
+          onCenterOnWord: vi.fn(),
+          onSelectPair: vi.fn(),
+          onClearPair: vi.fn(),
+          journalEntries: [],
+          onToggleSaveVerse: vi.fn(),
+          onToggleSavePair: vi.fn(),
+          onUpdateJournalNote: vi.fn(),
+          onRemoveJournalEntry: vi.fn(),
+          passageSort: 'distance',
+          onChangePassageSort,
+          passageQuery: '',
+          onChangePassageQuery,
+        })
+      );
+    });
+
+    const canonicalBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Canonical'
+    )!;
+    act(() => {
+      canonicalBtn.click();
+    });
+    expect(onChangePassageSort).toHaveBeenCalledWith('canonical');
+
+    const filterInput = container.querySelector(
+      'input[aria-label="Filter matching passages"]'
+    ) as HTMLInputElement;
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(filterInput, 'world');
+      filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(onChangePassageQuery).toHaveBeenCalledWith('world');
+
+    const fullChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    )!;
+    act(() => {
+      fullChapterBtn.click();
+    });
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog?.textContent).toContain('John 3');
+    expect(dialog?.textContent).toContain('begotten Son');
+    expect(dialog?.querySelectorAll('mark').length).toBeGreaterThan(0);
+
+    // Step backward cleanly to John 2 via Prev button
+    const prevBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.getAttribute('aria-label') === 'Previous chapter'
+    )!;
+    act(() => {
+      prevBtn.click();
+    });
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('John 2');
+  });
+
+  it('triggers one-click onExcludeWord directly from Related Words list', () => {
+    const onExcludeWord = vi.fn();
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        React.createElement(InspectorPanel, {
+          activeTab: 'related',
+          onChangeTab: vi.fn(),
+          allBooks: [],
+          isCustomScope: false,
+          selectedWord: 'jesus',
+          selectedWordDisplay: 'Jesus',
+          selectedWordFreq: 100,
+          focalWord: 'jesus',
+          isFocalWord: true,
+          relatedWords: [
+            {
+              word: 'grace',
+              displayWord: 'Grace',
+              frequency: 30,
+              cooccurrenceCount: 12,
+              distanceWeightedScore: 8,
+              pmiScore: 1.5,
+              score: 8,
+              avgDistance: 2.4,
+            },
+          ],
+          selectedPair: null,
+          selectedPairDisplays: null,
+          evidenceResult: { matches: [], totalCount: 0, bookCounts: {} },
+          bookFilter: null,
+          onChangeBookFilter: vi.fn(),
+          onCenterOnWord: vi.fn(),
+          onSelectPair: vi.fn(),
+          onClearPair: vi.fn(),
+          journalEntries: [],
+          onToggleSaveVerse: vi.fn(),
+          onToggleSavePair: vi.fn(),
+          onUpdateJournalNote: vi.fn(),
+          onRemoveJournalEntry: vi.fn(),
+          onExcludeWord,
+        })
+      );
+    });
+
+    const excludeBtn = container.querySelector(
+      'button[aria-label="Exclude Grace"]'
+    ) as HTMLButtonElement;
+    expect(excludeBtn).not.toBeNull();
+    act(() => {
+      excludeBtn.click();
+    });
+    expect(onExcludeWord).toHaveBeenCalledWith('grace');
+  });
+
+  it('re-sends buckets and segments cleanly to new Workers under React StrictMode remounts', async () => {
+    const prevWorker = globalThis.Worker;
+    class StatefulMockWorker {
+      private state = createAuthorCompareWorkerState();
+      private proxState = createProximityWorkerState();
+      private isProx: boolean;
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      constructor(url: URL) {
+        this.isProx = String(url).includes('proximityWorker');
+      }
+      postMessage(data: unknown) {
+        const res = this.isProx
+          ? this.proxState.handleMessage(data as never)
+          : this.state.handleMessage(data as never);
+        if (res && this.onmessage) {
+          Promise.resolve().then(() => {
+            this.onmessage?.({ data: res } as MessageEvent);
+          });
+        }
+      }
+      terminate() {}
+    }
+    (globalThis as unknown as { Worker: unknown }).Worker = StatefulMockWorker;
+
+    try {
+      const segs = parseCustomTextToSegments('Jesus wept. Jesus is Christ.', 'John');
+      const stableBuckets = [
+        {
+          id: 'bible:John',
+          name: 'John',
+          subtitle: 'John',
+          volume: 'Bible' as const,
+          wordCountEstimate: 6,
+          segments: segs,
+        },
+      ];
+
+      let latestCompare: ReturnType<typeof useAuthorComparison> | null = null;
+      let latestProx: ReturnType<typeof useProximityAnalysis> | null = null;
+
+      function StrictHarness() {
+        latestCompare = useAuthorComparison(
+          stableBuckets,
+          { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+          'jesus'
+        );
+        latestProx = useProximityAnalysis({
+          segments: segs,
+          authorSegments: null,
+          settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+          viewMode: 'ego',
+          focalWord: 'jesus',
+          selectedWord: 'jesus',
+          selectedPair: null,
+          bridgePair: ['grace', 'peace'],
+          maxGraphNodesEgo: 10,
+          maxGraphNodesGlobal: 20,
+          includeCrossLinks: true,
+          bookFilter: null,
+          maxPassages: 20,
+        });
+        return null;
+      }
+
+      const root = createRoot(container);
+      await act(async () => {
+        root.render(React.createElement(StrictMode, null, React.createElement(StrictHarness)));
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      expect(latestCompare!.cardStats).toHaveLength(1);
+      expect(latestCompare!.cardStats[0].wordCount).toBe(2);
+      expect(latestCompare!.cardStats[0].related.map((r) => r.word)).toContain('christ');
+      expect(latestProx!.graphData.nodes.length).toBeGreaterThan(0);
+
+      act(() => {
+        root.unmount();
+      });
+    } finally {
+      (globalThis as unknown as { Worker: unknown }).Worker = prevWorker;
+    }
+  });
+
+  it('keeps isAnalyzing true synchronously until Worker replies and shows loading card instead of empty state', async () => {
+    const prevWorker = globalThis.Worker;
+    const prevResizeObserver = globalThis.ResizeObserver;
+    const pendingReplies: Array<() => void> = [];
+
+    class DelayedProximityWorker {
+      private proxState = createProximityWorkerState();
+      onmessage: ((event: MessageEvent) => void) | null = null;
+
+      postMessage(data: unknown) {
+        const res = this.proxState.handleMessage(data as never);
+        if (res) {
+          pendingReplies.push(() => {
+            this.onmessage?.({ data: res } as MessageEvent);
+          });
+        }
+      }
+
+      terminate() {}
+    }
+
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+
+    (globalThis as unknown as { Worker: unknown }).Worker = DelayedProximityWorker;
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = MockResizeObserver;
+
+    try {
+      const observations: Array<{ isAnalyzing: boolean; nodeCount: number }> = [];
+      let triggerSegments!: () => void;
+
+      function Harness() {
+        const [segments, setSegments] = React.useState<ReturnType<typeof parseCustomTextToSegments>>(
+          []
+        );
+        triggerSegments = () =>
+          setSegments(
+            parseCustomTextToSegments('Jesus Christ grace truth love. Grace and peace.', 'John')
+          );
+
+        const analysis = useProximityAnalysis({
+          segments,
+          authorSegments: null,
+          settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+          viewMode: 'ego',
+          focalWord: 'christ',
+          selectedWord: 'christ',
+          selectedPair: null,
+          bridgePair: ['grace', 'peace'],
+          maxGraphNodesEgo: 10,
+          maxGraphNodesGlobal: 20,
+          includeCrossLinks: true,
+          bookFilter: null,
+          maxPassages: 20,
+        });
+
+        observations.push({
+          isAnalyzing: analysis.isAnalyzing,
+          nodeCount: analysis.graphData.nodes.length,
+        });
+
+        return (
+          <NetworkGraph
+            graphData={analysis.graphData}
+            viewMode="ego"
+            isLoading={analysis.isAnalyzing}
+            selectedWord={null}
+            selectedPair={null}
+            onSelectNode={() => {}}
+            onFocusNode={() => {}}
+            onSelectLink={() => {}}
+          />
+        );
+      }
+
+      const container = document.createElement('div');
+      const root = createRoot(container);
+
+      await act(async () => {
+        root.render(<Harness />);
+      });
+
+      await act(async () => {
+        triggerSegments();
+      });
+
+      // Immediately after segments load (before the delayed Worker posts back),
+      // isAnalyzing must be true and the empty-state message must NOT appear.
+      const pendingObs = observations[observations.length - 1];
+      expect(pendingObs.isAnalyzing).toBe(true);
+      expect(pendingObs.nodeCount).toBe(0);
+      expect(container.textContent).toContain('Building proximity network');
+      expect(container.textContent).not.toContain('No matching connections found');
+
+      // Flush Worker replies and verify analysis settles with rendered nodes.
+      await act(async () => {
+        while (pendingReplies.length > 0) {
+          pendingReplies.shift()?.();
+        }
+      });
+      const settledObs = observations[observations.length - 1];
+      expect(settledObs.isAnalyzing).toBe(false);
+      expect(settledObs.nodeCount).toBeGreaterThan(0);
+
+      // Also verify non-loading empty state shows the empty message.
+      await act(async () => {
+        root.render(
+          <NetworkGraph
+            graphData={{ nodes: [], links: [], clusterCount: 0 }}
+            viewMode="global"
+            isLoading={false}
+            selectedWord={null}
+            selectedPair={null}
+            onSelectNode={() => {}}
+            onFocusNode={() => {}}
+            onSelectLink={() => {}}
+          />,
+        );
+      });
+      expect(container.textContent).toContain('No matching connections found');
+      expect(container.textContent).not.toContain('Building proximity network');
+
+      act(() => {
+        root.unmount();
+      });
+    } finally {
+      (globalThis as unknown as { Worker: unknown }).Worker = prevWorker;
+      (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = prevResizeObserver;
+    }
+  });
+
+  it('supports variant autocomplete and interactive triad inspection in BridgeWordsView, Compare Two loading, and Journal search/chapter actions', async () => {
+    const onInspectTriad = vi.fn();
+    const onChangePair = vi.fn();
+    const bridgeItems: BridgeWordItem[] = [
+      {
+        word: 'faith',
+        displayWord: 'faith',
+        frequency: 24,
+        scoreToA: 5.2,
+        scoreToB: 4.1,
+        bridgeScore: 4.6,
+        countWithA: 6,
+        countWithB: 5,
+        avgDistToA: 2.1,
+        avgDistToB: 2.4,
+        sharedVerseCount: 3,
+      },
+    ];
+
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 0, word: 'love', displayWord: 'love', frequency: 80, variants: ['charity', 'loveth'] },
+            { id: 1, word: 'grace', displayWord: 'grace', frequency: 60 },
+            { id: 2, word: 'peace', displayWord: 'peace', frequency: 50 },
+          ]}
+          bridges={bridgeItems}
+          wordA="grace"
+          wordB="peace"
+          displayA="grace"
+          displayB="peace"
+          hasA={true}
+          hasB={true}
+          onChangePair={onChangePair}
+          onInspectBridgeLink={() => {}}
+          onInspectTriad={onInspectTriad}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+
+    // SVG nodes & links expose keyboard accessibility attributes
+    const svgButtons = container.querySelectorAll('svg [role="button"][tabindex="0"]');
+    expect(svgButtons.length).toBeGreaterThanOrEqual(5);
+
+    // Clicking "All 3 in 3 verses ->" triggers triad lookup
+    const triadBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('All 3 in 3 verses')
+    );
+    expect(triadBtn).toBeDefined();
+    await act(async () => {
+      triadBtn!.click();
+    });
+    expect(onInspectTriad).toHaveBeenCalledWith('grace', 'peace', 'faith');
+
+    // Typing variant "charity" surfaces "love (via charity)" in autocomplete dropdown
+    const firstInput = container.querySelector('input[aria-label="First bridge word"]') as HTMLInputElement;
+    await act(async () => {
+      firstInput.focus();
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(firstInput, 'char');
+      firstInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('via charity');
+
+    // Export Markdown & CSV helpers for author grid
+    const gridCards = [
+      {
+        bucket: {
+          id: 'bible:Paul',
+          name: 'Paul',
+          subtitle: 'Romans–Philemon',
+          volume: 'Bible' as const,
+          wordCountEstimate: 32000,
+          segments: [],
+        },
+        resolvedFocalWord: 'grace',
+        wordCount: 100,
+        displayWord: 'Grace',
+        perThousandWords: 3.1,
+        totalRawTokens: 32000,
+        related: [
+          {
+            word: 'peace',
+            displayWord: 'peace',
+            frequency: 45,
+            cooccurrenceCount: 22,
+            distanceWeightedScore: 10,
+            pmiScore: 3,
+            score: 10,
+            avgDistance: 2.3,
+          },
+        ],
+      },
+    ];
+    expect(formatAuthorGridMarkdown(gridCards, 'Grace', 'Bible Authors')).toContain('## Paul');
+    expect(formatAuthorGridCsv(gridCards, 'Grace')).toContain(
+      'Paul,Romans–Philemon,Bible,Grace,100,3.10,32000,peace (22x)'
+    );
+    expect(
+      formatAuthorGridCsv(
+        [
+          {
+            ...gridCards[0],
+            bucket: { ...gridCards[0].bucket, subtitle: 'Romans, 1–2 Cor' },
+          },
+        ],
+        'Grace'
+      )
+    ).toContain('Paul,"Romans, 1–2 Cor",Bible,Grace');
+
+    // InspectorPanel: Journal search filtering & chapter reader bookmarking
+    const onToggleSaveVerse = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[
+            {
+              name: 'John',
+              abbrev: 'Jhn',
+              chapters: [['For God so loved the world.', 'He that loveth me is loved.']],
+            },
+          ]}
+          isCustomScope={false}
+          selectedWord="love"
+          selectedWordDisplay="love"
+          selectedWordFreq={2}
+          focalWord="love"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[
+            { id: 0, word: 'love', displayWord: 'love', frequency: 2, variants: ['loved', 'loveth'] },
+          ]}
+          evidenceResult={{ matches: [], totalCount: 0, bookCounts: {} }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:John:1:1',
+              kind: 'verse',
+              reference: 'John 1:1',
+              text: 'In the beginning was the Word.',
+              note: 'Creation theme',
+              createdAt: '2026-01-01T00:00:00.000Z',
+            },
+            {
+              id: 'verse:Rom:5:1',
+              kind: 'verse',
+              reference: 'Romans 5:1',
+              text: 'We have peace with God.',
+              note: 'Justification',
+              createdAt: '2026-01-01T00:00:00.000Z',
+            },
+          ]}
+          onToggleSaveVerse={onToggleSaveVerse}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+
+    const journalSearch = container.querySelector('input[aria-label="Filter study journal entries"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(journalSearch, 'Justification');
+      journalSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('Romans 5:1');
+    expect(container.textContent).not.toContain('John 1:1');
+
+    // WritersComparisonView in Compare Two loading state
+    const prevWorker = globalThis.Worker;
+    class NeverReplyWorker {
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      postMessage() {}
+      terminate() {}
+    }
+    (globalThis as unknown as { Worker: unknown }).Worker = NeverReplyWorker;
+    try {
+      await act(async () => {
+        root.render(
+          <WritersComparisonView
+            books={[
+              { name: 'Matthew', abbrev: 'Mat', chapters: [['Jesus Christ, son of David. '.repeat(40)]] },
+              { name: 'John', abbrev: 'Jhn', chapters: [['In the beginning was the Word. '.repeat(40)]] },
+            ]}
+            scope="all"
+            settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+            focalWord="christ"
+            bibleAuthors={{
+              writers: ['Matthew', 'John'],
+              chapters: { Matthew: ['Matthew'], John: ['John'] },
+            }}
+            bomAuthors={null}
+            bomAuthorMode="speakers"
+            onChangeBomAuthorMode={() => {}}
+            onSelectWord={() => {}}
+            onInspectAuthorPair={() => {}}
+            compareMode="diff"
+            minAuthorWords={0}
+          />
+        );
+      });
+      expect(container.textContent).toContain('Analyzing authors across scripture');
+      expect(container.textContent).not.toContain('at least 2 authors above');
+    } finally {
+      (globalThis as unknown as { Worker: unknown }).Worker = prevWorker;
+    }
+
+    // InspectorPanel Passages: Full chapter reader highlights canonical variants & bookmarks chapter verses
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[
+            {
+              name: 'John',
+              abbrev: 'Jhn',
+              chapters: [['For God so loved the world.', 'He that loveth me is loved.']],
+            },
+          ]}
+          isCustomScope={false}
+          selectedWord="love"
+          selectedWordDisplay="love"
+          selectedWordFreq={2}
+          focalWord="love"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[
+            { id: 0, word: 'love', displayWord: 'love', frequency: 2, variants: ['loved', 'loveth'] },
+          ]}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { John: 1 },
+            matches: [
+              {
+                segmentId: 'John:1:1',
+                reference: 'John 1:1',
+                bookName: 'John',
+                chapter: 1,
+                verse: 1,
+                text: 'For God so loved the world.',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [{ start: 11, end: 16, role: 'a' }],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={onToggleSaveVerse}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+
+    const fullChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    expect(fullChapterBtn).toBeDefined();
+    await act(async () => {
+      fullChapterBtn!.click();
+    });
+
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    const highlightedMarks = Array.from(dialog!.querySelectorAll('mark')).map((m) =>
+      m.textContent?.toLowerCase()
+    );
+    expect(highlightedMarks).toContain('loved');
+    expect(highlightedMarks).toContain('loveth');
+
+    const chapterBookmarkV2 = dialog!.querySelector('button[aria-label="Bookmark John 1:2"]');
+    expect(chapterBookmarkV2).not.toBeNull();
+    await act(async () => {
+      (chapterBookmarkV2 as HTMLButtonElement).click();
+    });
+    expect(onToggleSaveVerse).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: 'John 1:2', verse: 2 })
+    );
+
+    // NetworkGraph cluster isolate dims unrelated clusters
+    const prevRO = globalThis.ResizeObserver;
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+    try {
+      await act(async () => {
+        root.render(
+          <NetworkGraph
+            graphData={{
+              clusterCount: 2,
+              nodes: [
+                { id: 'faith', label: 'Faith', frequency: 20, degree: 1, totalStrength: 5, cluster: 0 },
+                { id: 'hope', label: 'Hope', frequency: 18, degree: 1, totalStrength: 4, cluster: 0 },
+                { id: 'law', label: 'Law', frequency: 15, degree: 1, totalStrength: 3, cluster: 1 },
+              ],
+              links: [
+                {
+                  id: 'faith::hope',
+                  source: 'faith',
+                  target: 'hope',
+                  cooccurrenceCount: 4,
+                  distanceWeightedScore: 3,
+                  pmiScore: 2,
+                  score: 3,
+                  normalizedWeight: 0.9,
+                  avgDistance: 1.5,
+                },
+              ],
+            }}
+            viewMode="global"
+            selectedWord={null}
+            selectedPair={null}
+            onSelectNode={() => {}}
+            onFocusNode={() => {}}
+            onSelectLink={() => {}}
+          />
+        );
+      });
+      const isolateBtn = container.querySelector('button[aria-label="Isolate cluster Faith"]') as HTMLButtonElement;
+      expect(isolateBtn).not.toBeNull();
+      await act(async () => {
+        isolateBtn.click();
+      });
+      expect(isolateBtn.getAttribute('aria-pressed')).toBe('true');
+      const lawNode = container.querySelector('g[data-node-id="law"]') as SVGGElement;
+      expect(lawNode.style.opacity).toBe('0.25');
+    } finally {
+      (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = prevRO;
+    }
+
+    // InspectorPanel empty pair state explains 0 matches and offers single-word fallback
+    const onClearPair = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          isLoading={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={['paul', 'grace']}
+          selectedPairDisplays={['Paul', 'Grace']}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={onClearPair}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('connect “Paul” and “Grace”');
+    const aloneBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('View “Grace” alone')
+    );
+    expect(aloneBtn).toBeDefined();
+    await act(async () => {
+      aloneBtn!.click();
+    });
+    expect(onClearPair).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      root.unmount();
+    });
+  });
+});

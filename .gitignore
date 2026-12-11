@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+tsconfig.tsbuildinfo
+
+# Local exports & generated submission screenshots
+submission-assets/
+author-diff-*.md
+scripture-study-notes.md
+word-proximity-*.svg
+word-proximity-*.png
+bridge-*.svg
+bridge-*.png
+bridge-*.md
+authors-*.md
+authors-*.csv
+
+# OS and environment files
+.DS_Store
+.env
+.env.*
+*.local
