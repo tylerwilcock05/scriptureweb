@@ -694,5 +694,25 @@ describe('UI and worker helpers', () => {
     expect(new Set(triadMatches.matches[0].highlights.map((h) => h.role))).toEqual(
       new Set(['a', 'b', 'c'])
     );
+
+    // KJV -ieth/-iest inflection folding to -y without false-folding ordinals or priest
+    const kjvInflectSegs = [
+      { id: '1', reference: '1 Cor 14:4', bookName: '1 Corinthians', chapter: 14, verse: 4, text: 'He that edifieth the church will edify and purify his heart, even as he purifieth it.' },
+      { id: '2', reference: 'John 5:32', bookName: 'John', chapter: 5, verse: 32, text: 'Why criest thou? Cry unto the priest on the twentieth day.' },
+    ];
+    const kjvInflectIdx = buildProximityIndex(kjvInflectSegs, {
+      ...defaultSettings,
+      groupWordForms: true,
+      minWordFreq: 1,
+    });
+    const getInflectEntry = (word: string) => {
+      const id = kjvInflectIdx.wordToId.get(word);
+      return id === undefined ? undefined : kjvInflectIdx.vocabulary[id];
+    };
+    expect(getInflectEntry('edify')?.frequency).toBe(2);
+    expect(getInflectEntry('purify')?.frequency).toBe(2);
+    expect(getInflectEntry('cry')?.frequency).toBe(2);
+    expect(kjvInflectIdx.wordToId.has('twentieth')).toBe(true);
+    expect(kjvInflectIdx.wordToId.has('priest')).toBe(true);
   });
 });

@@ -36,6 +36,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
   const [text, setText] = useState(initialText || '');
   const [error, setError] = useState<string | null>(null);
   const [library, setLibrary] = useState<SavedCustomDocument[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
       setTitle(initialTitle || 'My Custom Text');
       setText(initialText || '');
       setError(null);
+      setIsDragging(false);
       setLibrary(loadCustomLibrary());
     }
   }, [isOpen, initialTitle, initialText]);
@@ -81,6 +83,22 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
     }
     onApply(title.trim() || 'Custom Text', text);
     onClose();
+  };
+
+  const trimmedText = text.trim();
+  const wordCount = trimmedText ? trimmedText.split(/\s+/).length : 0;
+  const sectionCount = trimmedText
+    ? Math.max(1, trimmedText.split(/\n\s*\n/).filter((part) => part.trim()).length)
+    : 0;
+
+  const handleDropFile = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void handleFileUpload(file);
+    }
   };
 
   return (
@@ -207,13 +225,30 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="custom-content-textarea"
-              className="mb-1 block text-xs font-semibold text-[#4A4238]"
-            >
-              Text Content
-            </label>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsDragging(false);
+              }
+            }}
+            onDrop={handleDropFile}
+          >
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label
+                htmlFor="custom-content-textarea"
+                className="block text-xs font-semibold text-[#4A4238]"
+              >
+                Text Content
+              </label>
+              <span className="text-[11px] font-medium text-[#7A6F61]">
+                {wordCount.toLocaleString()} {wordCount === 1 ? 'word' : 'words'} ·{' '}
+                {sectionCount.toLocaleString()} {sectionCount === 1 ? 'section' : 'sections'}
+              </span>
+            </div>
             <textarea
               id="custom-content-textarea"
               rows={10}
@@ -222,8 +257,10 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                 setText(e.target.value);
                 setError(null);
               }}
-              placeholder="Paste any text here..."
-              className="w-full rounded-xl border border-[#DFD6C7] bg-white p-3.5 font-serif-editorial text-[15px] leading-relaxed text-[#1F1C18] placeholder-[#A49888] focus:border-[#B45309] focus:outline-none"
+              placeholder="Paste any text here, or drag & drop a .txt, .md, or .csv file..."
+              className={`w-full rounded-xl border bg-white p-3.5 font-serif-editorial text-[15px] leading-relaxed text-[#1F1C18] placeholder-[#A49888] transition focus:border-[#B45309] focus:outline-none ${
+                isDragging ? 'border-dashed border-[#B45309] bg-[#FEF3C7]/25' : 'border-[#DFD6C7]'
+              }`}
             />
           </div>
 

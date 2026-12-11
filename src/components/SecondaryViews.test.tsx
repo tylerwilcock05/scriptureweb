@@ -1200,6 +1200,80 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(onChangeDiffAuthors).toHaveBeenCalledWith('bible:John', 'bible:Matthew');
 
+    // InspectorPanel Study Journal supports creating standalone custom notes
+    const onAddJournalNote = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 0,
+            bookCounts: {},
+            matches: [],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onAddJournalNote={onAddJournalNote}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const addNoteBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Add note')
+    );
+    expect(addNoteBtn).toBeDefined();
+    await act(async () => {
+      addNoteBtn!.click();
+    });
+    const titleInput = container.querySelector(
+      'input[aria-label="New reflection title"]'
+    ) as HTMLInputElement;
+    const bodyInput = container.querySelector(
+      'textarea[aria-label="New reflection body"]'
+    ) as HTMLTextAreaElement;
+    expect(titleInput).not.toBeNull();
+    expect(bodyInput).not.toBeNull();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        titleInput,
+        'Grace & Covenant'
+      );
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        bodyInput,
+        'Compare Paul and Nephi on grace.'
+      );
+      bodyInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const saveNoteBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Save note')
+    );
+    await act(async () => {
+      saveNoteBtn!.click();
+    });
+    expect(onAddJournalNote).toHaveBeenCalledWith(
+      'Grace & Covenant',
+      'Compare Paul and Nephi on grace.'
+    );
+
     act(() => {
       root.unmount();
     });

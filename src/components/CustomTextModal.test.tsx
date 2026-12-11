@@ -150,10 +150,12 @@ describe('CustomTextModal', () => {
         HTMLTextAreaElement.prototype,
         'value'
       )?.set;
-      setter?.call(textArea, 'Unsaved temporary draft');
+      setter?.call(textArea, 'Unsaved temporary draft\n\nSecond paragraph here');
       textArea.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(textArea.value).toBe('Unsaved temporary draft');
+    expect(textArea.value).toBe('Unsaved temporary draft\n\nSecond paragraph here');
+    expect(container.textContent).toContain('6 words');
+    expect(container.textContent).toContain('2 sections');
 
     // Escape triggers onClose
     await act(async () => {

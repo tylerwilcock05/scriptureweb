@@ -387,10 +387,11 @@ async function run() {
     await page.getByRole('button', { name: 'Passages' }).click();
     await page.locator('aside:has-text("Across the 15 Books")').waitFor({ state: 'visible' });
 
-    // Custom Text workflow: load sample, analyze, verify dynamic title, empty Compare Writers message, & reload persistence
+    // Custom Text workflow: load sample, verify live word/section counter, analyze, verify dynamic title, empty Compare Writers message, & reload persistence
     await page.locator('header button[aria-label="Custom Text"]').click();
     await page.locator('[role="dialog"]').waitFor({ state: 'visible' });
     await page.locator('[role="dialog"] button:has-text("Load Sample")').click();
+    await page.locator('[role="dialog"] :text-matches("^[1-9][0-9]* words · [1-9][0-9]* section")').waitFor({ state: 'visible' });
     await page.locator('[role="dialog"] button:has-text("Analyze Text")').click();
     await page.locator('header:has-text("Custom Text · 1 Corinthians 13 (Charity)")').waitFor({ state: 'visible' });
     const titleAfterCustom = await page.title();
@@ -411,6 +412,15 @@ async function run() {
     await page.locator('[role="dialog"]:has-text("Saved Custom Texts")').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.locator('[role="dialog"]').waitFor({ state: 'hidden' });
+
+    // Study Journal: Add standalone reflection note and verify Copy / Export buttons appear
+    await page.locator('aside button:has-text("Journal")').click();
+    await page.locator('aside button:has-text("Add note")').click();
+    await page.locator('input[aria-label="New reflection title"]').fill('Grace Study Takeaway');
+    await page.locator('textarea[aria-label="New reflection body"]').fill('Faith and grace reinforce each other across Romans and 2 Nephi.');
+    await page.locator('aside button:has-text("Save note")').click();
+    await page.locator('aside:has-text("Grace Study Takeaway")').waitFor({ state: 'visible' });
+    await page.locator('aside button:has-text("Copy")').waitFor({ state: 'visible' });
 
     await context.close();
 

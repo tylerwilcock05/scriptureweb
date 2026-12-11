@@ -135,6 +135,7 @@ export function App() {
     journalEntries,
     toggleSaveVerse,
     toggleSavePair,
+    addJournalNote,
     updateJournalNote,
     removeJournalEntry,
   } = useStudyJournal();
@@ -1123,6 +1124,7 @@ export function App() {
             journalEntries={journalEntries}
             onToggleSaveVerse={toggleSaveVerse}
             onToggleSavePair={toggleSavePair}
+            onAddJournalNote={addJournalNote}
             onUpdateJournalNote={updateJournalNote}
             onRemoveJournalEntry={removeJournalEntry}
             onLoadMorePassages={() => setMaxPassages((prev) => prev + 50)}

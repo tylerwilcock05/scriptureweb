@@ -165,7 +165,7 @@ export interface BridgeWordItem {
 
 export interface JournalEntry {
   id: string;
-  kind: 'verse' | 'pair';
+  kind: 'verse' | 'pair' | 'note';
   reference: string;
   text?: string;
   wordA?: string;

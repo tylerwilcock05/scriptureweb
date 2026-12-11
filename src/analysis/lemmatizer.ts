@@ -478,6 +478,15 @@ const PROTECTED_WORDS = new Set([
   'creed',
   'speed',
   'indeed',
+  'priest',
+  'twentieth',
+  'thirtieth',
+  'fortieth',
+  'fiftieth',
+  'sixtieth',
+  'seventieth',
+  'eightieth',
+  'ninetieth',
 ]);
 
 /**
@@ -528,7 +537,11 @@ export function resolveCanonicalWord(
     return null;
   };
 
-  // Safe KJV archaic verb endings (-eth, -est)
+  // Safe KJV archaic verb endings (-ieth/-iest -> -y, -eth/-est)
+  if ((word.endsWith('ieth') || word.endsWith('iest')) && word.length > 5) {
+    const match = tryBase(`${word.slice(0, -4)}y`);
+    if (match) return match;
+  }
   if (word.endsWith('eth') && word.length > 5) {
     const stem = word.slice(0, -3);
     const match = tryBase(stem) ?? tryBase(`${stem}e`);

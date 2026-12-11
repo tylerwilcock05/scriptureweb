@@ -81,6 +81,22 @@ export function useStudyJournal() {
     });
   };
 
+  const addJournalNote = (title: string, note: string) => {
+    const cleanBody = note.trim();
+    const cleanTitle = title.trim() || 'Study Reflection';
+    if (!cleanBody && !title.trim()) return;
+    setJournalEntries((prev) => [
+      {
+        id: `note:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+        kind: 'note',
+        reference: cleanTitle,
+        note: cleanBody,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
   const updateJournalNote = (id: string, note: string) => {
     setJournalEntries((prev) => prev.map((e) => (e.id === id ? { ...e, note } : e)));
   };
@@ -93,6 +109,7 @@ export function useStudyJournal() {
     journalEntries,
     toggleSaveVerse,
     toggleSavePair,
+    addJournalNote,
     updateJournalNote,
     removeJournalEntry,
   };

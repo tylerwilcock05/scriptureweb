@@ -72,6 +72,7 @@ interface InspectorPanelProps {
   journalEntries: JournalEntry[];
   onToggleSaveVerse: (match: EvidenceMatch) => void;
   onToggleSavePair: (wordA: string, wordB: string, displayLabel: string) => void;
+  onAddJournalNote?: (title: string, note: string) => void;
   onUpdateJournalNote: (id: string, note: string) => void;
   onRemoveJournalEntry: (id: string) => void;
   onLoadMorePassages?: () => void;
@@ -217,6 +218,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onToggleSavePair,
   onUpdateJournalNote,
   onRemoveJournalEntry,
+  onAddJournalNote,
   onLoadMorePassages,
   passageSort = 'distance',
   onChangePassageSort,
@@ -228,6 +230,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [journalQuery, setJournalQuery] = useState('');
+  const [isAddingNote, setIsAddingNote] = useState(false);
+  const [newNoteTitle, setNewNoteTitle] = useState('');
+  const [newNoteBody, setNewNoteBody] = useState('');
   const targetVerseRef = useRef<HTMLParagraphElement>(null);
   const [readingChapter, setReadingChapter] = useState<{
     bookName: string;
@@ -318,6 +323,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const handleExportMarkdown = () => {
     const markdown = formatJournalMarkdown(journalEntries);
     downloadTextFile('scripture-study-notes.md', markdown, 'text/markdown;charset=utf-8');
+  };
+
+  const handleCopyJournal = async () => {
+    const markdown = formatJournalMarkdown(journalEntries);
+    const ok = await copyTextToClipboard(markdown);
+    if (ok) {
+      setCopiedKey('journal:all');
+      setTimeout(() => {
+        setCopiedKey((cur) => (cur === 'journal:all' ? null : cur));
+      }, 1500);
+    }
+  };
+
+  const handleSaveNewNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onAddJournalNote || (!newNoteTitle.trim() && !newNoteBody.trim())) return;
+    onAddJournalNote(newNoteTitle, newNoteBody);
+    setNewNoteTitle('');
+    setNewNoteBody('');
+    setIsAddingNote(false);
   };
 
   const handleCopyVerse = async (key: string, reference: string, text: string) => {
@@ -1016,7 +1041,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         ) : (
           /* Study Journal Tab */
           <div>
-            <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-serif-editorial text-lg font-semibold text-[#1F1C18]">
                   Study Journal
@@ -1025,17 +1050,92 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   Saved automatically in your browser.
                 </p>
               </div>
-              {journalEntries.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleExportMarkdown}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export .md
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onAddJournalNote && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingNote((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                  >
+                    <NotebookPen className="h-3.5 w-3.5" />
+                    Add note
+                  </button>
+                )}
+                {journalEntries.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyJournal()}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                    >
+                      {copiedKey === 'journal:all' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportMarkdown}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export .md
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
+
+            {isAddingNote && onAddJournalNote && (
+              <form
+                onSubmit={handleSaveNewNote}
+                className="mb-3 space-y-2 rounded-xl border border-[#E2D5BE] bg-[#FCF9F3] p-3 shadow-2xs"
+              >
+                <input
+                  type="text"
+                  aria-label="New reflection title"
+                  value={newNoteTitle}
+                  onChange={(e) => setNewNoteTitle(e.target.value)}
+                  placeholder="Reflection title (e.g., Grace & Mercy in Romans)"
+                  className="w-full rounded-lg border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
+                />
+                <textarea
+                  rows={3}
+                  aria-label="New reflection body"
+                  value={newNoteBody}
+                  onChange={(e) => setNewNoteBody(e.target.value)}
+                  placeholder="Write an insight, question, or takeaway..."
+                  className="w-full rounded-lg border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-xs text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
+                />
+                <div className="flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAddingNote(false);
+                      setNewNoteTitle('');
+                      setNewNoteBody('');
+                    }}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-[#6B6156] hover:bg-[#F3ECE0]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!newNoteTitle.trim() && !newNoteBody.trim()}
+                    className="rounded-lg bg-[#92400E] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#78350F] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    Save note
+                  </button>
+                </div>
+              </form>
+            )}
 
             {journalEntries.length > 0 && (
               <div className="relative mb-3">
@@ -1084,9 +1184,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     className="rounded-xl border border-[#E5DDD0] bg-white p-3.5 shadow-2xs"
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#92400E]">
-                        {entry.reference}
-                      </span>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-xs font-bold text-[#92400E]">
+                          {entry.reference}
+                        </span>
+                        {entry.kind === 'note' && (
+                          <span className="shrink-0 rounded-full bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-semibold text-[#92400E]">
+                            Note
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => onRemoveJournalEntry(entry.id)}
