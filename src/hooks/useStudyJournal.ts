@@ -15,7 +15,7 @@ function loadSavedJournal(): JournalEntry[] {
 }
 
 export function formatJournalMarkdown(entries: JournalEntry[]): string {
-  const lines = ['# Scripture Word Proximity Study Notes', ''];
+  const lines = ['# Scripture Web Study Notes', ''];
   for (const entry of entries) {
     lines.push(`## ${entry.reference}`);
     if (entry.text) lines.push(`> ${entry.text}`);
