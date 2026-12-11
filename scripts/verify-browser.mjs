@@ -267,6 +267,13 @@ async function run() {
     await page.locator('main h3:has-text("Peter")').waitFor({ state: 'visible' });
     await page.locator('main button:has-text(".csv")').waitFor({ state: 'visible' });
 
+    // Filter author cards with Find author input
+    await page.locator('input[aria-label="Find author"]').fill('Peter');
+    await page.locator('main h3:has-text("Peter")').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('main h3:has-text("Matthew")').count(), 0);
+    await page.locator('button[aria-label="Clear author search"]').click();
+    await page.locator('main h3:has-text("Matthew")').waitFor({ state: 'visible' });
+
     // Refreshing directly while on Compare Writers must immediately display author cards without tab-switching
     await page.reload({ waitUntil: 'networkidle' });
     assert.ok(page.url().includes('view=compare'), `Expected view=compare in URL after reload, got ${page.url()}`);
@@ -282,6 +289,10 @@ async function run() {
     await page.locator('main h3:has-text("Shared Themes")').waitFor({ state: 'visible' });
     await page.locator('main h3:has-text("Unique to James")').waitFor({ state: 'visible' });
     await page.locator('main button:has-text("Export Diff .md")').waitFor({ state: 'visible' });
+    await page.locator('button[aria-label="Swap Author A and Author B"]').click();
+    assert.equal(await page.locator('select[aria-label="Compare Author A"]').inputValue(), 'bible:James');
+    await page.locator('button[aria-label="Swap Author A and Author B"]').click();
+    assert.equal(await page.locator('select[aria-label="Compare Author A"]').inputValue(), 'bible:Paul');
     await page.reload({ waitUntil: 'networkidle' });
     assert.ok(page.url().includes('cmpMode=diff'), `Expected cmpMode=diff after reload, got ${page.url()}`);
     await page.locator('main h3:has-text("Unique to Paul")').waitFor({ state: 'visible' });

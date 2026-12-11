@@ -20,7 +20,9 @@ export class ErrorBoundary extends React.Component<
   handleResetAndReload = () => {
     try {
       window.localStorage.removeItem('nt-proximity-settings-v1');
+      window.localStorage.removeItem('nt-proximity-ui-v1');
       window.localStorage.removeItem('nt-proximity-custom-text-v1');
+      window.localStorage.removeItem('nt-proximity-custom-library-v1');
       window.history.replaceState(null, '', window.location.pathname);
     } catch {
       // Ignore storage/history restrictions

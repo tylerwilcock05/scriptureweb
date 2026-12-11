@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeftRight,
   ArrowRight,
   BookOpen,
   Compass,
@@ -7,7 +8,9 @@ import {
   GitCompare,
   Layers,
   LayoutGrid,
+  Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import {
   buildAuthorBuckets,
@@ -288,6 +291,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   const [localCompareMode, setLocalCompareMode] = useState<CompareLayoutMode>('grid');
   const [localMinWords, setLocalMinWords] = useState<number>(1000);
   const [localSortMode, setLocalSortMode] = useState<AuthorSortMode>('canonical');
+  const [authorSearch, setAuthorSearch] = useState('');
 
   const compareMode = controlledCompareMode ?? localCompareMode;
   const setCompareMode = (mode: CompareLayoutMode) => {
@@ -398,11 +402,21 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
     [authorCards]
   );
 
+  const normalizedAuthorSearch = authorSearch.trim().toLowerCase();
+
   const visibleCards = useMemo(() => {
-    const base =
+    let base =
       compareMode === 'grid' && hideEmptyAuthors
         ? authorCards.filter((c) => c.wordCount > 0)
         : [...authorCards];
+
+    if (normalizedAuthorSearch && compareMode !== 'diff') {
+      base = base.filter(
+        (c) =>
+          c.bucket.name.toLowerCase().includes(normalizedAuthorSearch) ||
+          c.bucket.subtitle.toLowerCase().includes(normalizedAuthorSearch)
+      );
+    }
 
     if (sortMode === 'count') {
       base.sort((a, b) => b.wordCount - a.wordCount);
@@ -410,7 +424,27 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
       base.sort((a, b) => b.perThousandWords - a.perThousandWords);
     }
     return base;
-  }, [authorCards, compareMode, hideEmptyAuthors, sortMode]);
+  }, [authorCards, compareMode, hideEmptyAuthors, normalizedAuthorSearch, sortMode]);
+
+  const hiddenMatchedZeroCount = useMemo(() => {
+    if (!normalizedAuthorSearch || compareMode !== 'grid' || !hideEmptyAuthors) return 0;
+    return authorCards.filter(
+      (c) =>
+        c.wordCount === 0 &&
+        (c.bucket.name.toLowerCase().includes(normalizedAuthorSearch) ||
+          c.bucket.subtitle.toLowerCase().includes(normalizedAuthorSearch))
+    ).length;
+  }, [authorCards, compareMode, hideEmptyAuthors, normalizedAuthorSearch]);
+
+  const hiddenMatchedSmallBuckets = useMemo(() => {
+    if (!normalizedAuthorSearch || compareMode !== 'grid' || minAuthorWords <= 0) return [];
+    return rawBuckets.filter(
+      (b) =>
+        b.wordCountEstimate < minAuthorWords &&
+        (b.name.toLowerCase().includes(normalizedAuthorSearch) ||
+          b.subtitle.toLowerCase().includes(normalizedAuthorSearch))
+    );
+  }, [rawBuckets, compareMode, minAuthorWords, normalizedAuthorSearch]);
 
   const companionGroupCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -672,6 +706,28 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
 
               {(compareMode === 'grid' || compareMode === 'divisions') && (
                 <>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2 text-[#9E9384]" />
+                    <input
+                      type="text"
+                      aria-label="Find author"
+                      value={authorSearch}
+                      onChange={(e) => setAuthorSearch(e.target.value)}
+                      placeholder="Find author..."
+                      className="w-36 rounded-lg border border-[#DFD6C7] bg-white py-1 pr-6 pl-6 text-[11px] text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
+                    />
+                    {authorSearch && (
+                      <button
+                        type="button"
+                        aria-label="Clear author search"
+                        onClick={() => setAuthorSearch('')}
+                        className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] hover:text-[#1F1C18]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+
                   {compareMode === 'grid' && (
                     <label className="flex cursor-pointer items-center gap-1.5 text-[#4A4238]">
                       <input
@@ -756,7 +812,18 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       ))}
                     </select>
 
-                    <span className="text-xs font-bold text-[#9E9384]">vs.</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDiffPair(diffResult.cardB.bucket.id, diffResult.cardA.bucket.id)
+                      }
+                      title="Swap Author A and Author B"
+                      aria-label="Swap Author A and Author B"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] px-2 py-1.5 text-[11px] font-bold text-[#7A6F61] transition hover:border-[#B45309] hover:text-[#92400E]"
+                    >
+                      <ArrowLeftRight className="h-3 w-3" />
+                      vs.
+                    </button>
 
                     <select
                       aria-label="Compare Author B"
@@ -969,12 +1036,78 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
         ) : visibleCards.length === 0 ? (
           /* Mode B: All Authors Grid */
           <div className="rounded-2xl border border-[#E6DEC8] bg-white p-8 text-center text-sm text-[#6E655A]">
-            {isComparing
-              ? 'Analyzing authors across scripture…'
-              : `“${primaryDisplayWord}” does not appear in any of the authors shown under current filters.`}
+            {isComparing ? (
+              'Analyzing authors across scripture…'
+            ) : normalizedAuthorSearch ? (
+              <div className="space-y-3">
+                <p>
+                  No visible authors match &ldquo;{authorSearch.trim()}&rdquo;
+                  {hiddenMatchedZeroCount > 0
+                    ? ` (${hiddenMatchedZeroCount} matched author${hiddenMatchedZeroCount === 1 ? '' : 's'} have 0 mentions of “${primaryDisplayWord}”)`
+                    : ''}
+                  {hiddenMatchedSmallBuckets.length > 0
+                    ? ` (${hiddenMatchedSmallBuckets.length} under ${minAuthorWords.toLocaleString()} words)`
+                    : ''}
+                  .
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {hiddenMatchedZeroCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setHideEmptyAuthors(false)}
+                      className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                    >
+                      Show 0-match authors
+                    </button>
+                  )}
+                  {hiddenMatchedSmallBuckets.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setMinAuthorWords(0)}
+                      className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                    >
+                      Include all text lengths
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAuthorSearch('')}
+                    className="rounded-lg border border-[#DFD6C7] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4238] hover:border-[#B45309]"
+                  >
+                    Clear search
+                  </button>
+                </div>
+              </div>
+            ) : (
+              `“${primaryDisplayWord}” does not appear in any of the authors shown under current filters.`
+            )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-3">
+            {normalizedAuthorSearch && hiddenMatchedSmallBuckets.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-xs text-[#78350F]">
+                <span>
+                  Also matching below {minAuthorWords.toLocaleString()} words:{' '}
+                  <strong>
+                    {hiddenMatchedSmallBuckets
+                      .slice(0, 3)
+                      .map((b) => `${b.name} (${b.wordCountEstimate.toLocaleString()} wds)`)
+                      .join(', ')}
+                    {hiddenMatchedSmallBuckets.length > 3
+                      ? `, +${hiddenMatchedSmallBuckets.length - 3} more`
+                      : ''}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMinAuthorWords(0)}
+                  className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#92400E] shadow-2xs hover:bg-[#FEF3C7]"
+                >
+                  Show all text lengths
+                </button>
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visibleCards.map((card) => {
               const topSeven = card.related.slice(0, 7);
               const maxScore = topSeven.length > 0 ? topSeven[0].score : 1;
@@ -1094,6 +1227,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 </section>
               );
             })}
+            </div>
           </div>
         )}
       </div>

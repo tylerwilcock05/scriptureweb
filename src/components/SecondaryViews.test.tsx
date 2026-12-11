@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React, { StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BridgeWordsView, formatBridgeMarkdown } from './BridgeWordsView';
+import { ControlsSidebar } from './ControlsSidebar';
 import { ErrorBoundary } from './ErrorBoundary';
 import { InspectorPanel } from './InspectorPanel';
 import { NetworkGraph } from './NetworkGraph';
@@ -1057,6 +1058,147 @@ describe('Secondary components, worker comparison, and data hook', () => {
       aloneBtn!.click();
     });
     expect(onClearPair).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  it('supports author search, hidden-author recovery hints, author swap in Compare Two, and ControlsSidebar reset', async () => {
+    const root = createRoot(container);
+
+    // 1. ControlsSidebar Reset button appears when hasCustomSettings is true and triggers onResetSettings
+    const onResetSettings = vi.fn();
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="all"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={{ ...BASE_INITIAL_SETTINGS, windowSize: 12 }}
+          onUpdateSettings={() => {}}
+          hasCustomSettings={true}
+          onResetSettings={onResetSettings}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="jesus"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 10, vocabCount: 20, totalTokens: 100 }}
+        />
+      );
+    });
+    const resetBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Reset'
+    );
+    expect(resetBtn).toBeDefined();
+    await act(async () => {
+      resetBtn!.click();
+    });
+    expect(onResetSettings).toHaveBeenCalledTimes(1);
+
+    // 2. WritersComparisonView Find author input + hidden small-author hint + Swap button
+    const onChangeDiffAuthors = vi.fn();
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            {
+              name: 'Matthew',
+              abbrev: 'Mat',
+              chapters: [['Jesus Christ grace peace. '.repeat(260)]],
+            },
+            {
+              name: 'John',
+              abbrev: 'Jhn',
+              chapters: [['Jesus Christ love truth. '.repeat(260)]],
+            },
+            {
+              name: 'Jude',
+              abbrev: 'Jud',
+              chapters: [['Jesus mercy peace grace. '.repeat(12)]],
+            },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="jesus"
+          bibleAuthors={{
+            writers: ['Matthew', 'John', 'Jude'],
+            chapters: { Matthew: ['Matthew'], John: ['John'], Jude: ['Jude'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          minAuthorWords={1000}
+        />
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    const findInput = container.querySelector('input[aria-label="Find author"]') as HTMLInputElement;
+    expect(findInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(findInput, 'Jude');
+      findInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('1 under 1,000 words');
+    const includeBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Include all text lengths')
+    );
+    expect(includeBtn).toBeDefined();
+    await act(async () => {
+      includeBtn!.click();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(container.textContent).toContain('Jude');
+
+    // Swap button flips Author A and Author B in Compare Two
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Matthew', abbrev: 'Mat', chapters: [['Jesus Christ grace. '.repeat(260)]] },
+            { name: 'John', abbrev: 'Jhn', chapters: [['Jesus Christ love. '.repeat(260)]] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="jesus"
+          bibleAuthors={{
+            writers: ['Matthew', 'John'],
+            chapters: { Matthew: ['Matthew'], John: ['John'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="diff"
+          minAuthorWords={0}
+          diffAuthorAId="bible:Matthew"
+          diffAuthorBId="bible:John"
+          onChangeDiffAuthors={onChangeDiffAuthors}
+        />
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const swapBtn = container.querySelector(
+      'button[aria-label="Swap Author A and Author B"]'
+    ) as HTMLButtonElement;
+    expect(swapBtn).not.toBeNull();
+    await act(async () => {
+      swapBtn.click();
+    });
+    expect(onChangeDiffAuthors).toHaveBeenCalledWith('bible:John', 'bible:Matthew');
 
     act(() => {
       root.unmount();

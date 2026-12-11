@@ -37,6 +37,10 @@ import { useProximityAnalysis } from './hooks/useProximityAnalysis';
 import { useScriptureData } from './hooks/useScriptureData';
 import { useStudyJournal } from './hooks/useStudyJournal';
 import {
+  BASE_INITIAL_SETTINGS,
+  DEFAULT_INCLUDE_CROSS_LINKS,
+  DEFAULT_MAX_EGO_NODES,
+  DEFAULT_MAX_GLOBAL_NODES,
   defaultMinFreqForScope,
   readInitialUrlState,
   saveCustomText,
@@ -124,6 +128,7 @@ export function App() {
     loading,
     loadingVolume,
     loadError,
+    retryLoad,
   } = useScriptureData(scope);
 
   const {
@@ -164,7 +169,10 @@ export function App() {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === 'Escape') {
+        if (document.querySelector('[role="dialog"]')) return;
         setShowShortcuts(false);
+        setShowLeftDrawer(false);
+        setShowRightDrawer(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -335,6 +343,35 @@ export function App() {
     () => rankVocabularySuggestions(vocabulary, searchQuery, 10),
     [searchQuery, vocabulary]
   );
+
+  const expectedDefaultMinFreq = defaultMinFreqForScope(scope, Boolean(selectedAuthorId));
+  const hasCustomSettings =
+    settings.windowSize !== BASE_INITIAL_SETTINGS.windowSize ||
+    settings.respectBoundaries !== BASE_INITIAL_SETTINGS.respectBoundaries ||
+    settings.excludeStopwords !== BASE_INITIAL_SETTINGS.excludeStopwords ||
+    settings.excludeArchaicStopwords !== BASE_INITIAL_SETTINGS.excludeArchaicStopwords ||
+    settings.excludeNarrativePass !== BASE_INITIAL_SETTINGS.excludeNarrativePass ||
+    settings.deduplicateBomIsaiah !== BASE_INITIAL_SETTINGS.deduplicateBomIsaiah ||
+    settings.groupWordForms !== BASE_INITIAL_SETTINGS.groupWordForms ||
+    settings.groupKjvConcepts !== BASE_INITIAL_SETTINGS.groupKjvConcepts ||
+    settings.groupKeyPhrases !== BASE_INITIAL_SETTINGS.groupKeyPhrases ||
+    settings.minWordLength !== BASE_INITIAL_SETTINGS.minWordLength ||
+    settings.minWordFreq !== expectedDefaultMinFreq ||
+    settings.scoringMethod !== BASE_INITIAL_SETTINGS.scoringMethod ||
+    settings.customStopwords.length > 0 ||
+    maxGraphNodesEgo !== DEFAULT_MAX_EGO_NODES ||
+    maxGraphNodesGlobal !== DEFAULT_MAX_GLOBAL_NODES ||
+    includeCrossLinks !== DEFAULT_INCLUDE_CROSS_LINKS;
+
+  const handleResetSettings = () => {
+    setSettings({
+      ...BASE_INITIAL_SETTINGS,
+      minWordFreq: expectedDefaultMinFreq,
+    });
+    setMaxGraphNodesEgo(DEFAULT_MAX_EGO_NODES);
+    setMaxGraphNodesGlobal(DEFAULT_MAX_GLOBAL_NODES);
+    setIncludeCrossLinks(DEFAULT_INCLUDE_CROSS_LINKS);
+  };
 
   const handleUpdateSettings = (patch: Partial<AnalysisSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
@@ -562,6 +599,13 @@ export function App() {
             Unable to Load Scripture Text
           </h1>
           <p className="mt-2 text-sm text-[#6E655A]">{loadError}</p>
+          <button
+            type="button"
+            onClick={retryLoad}
+            className="mt-4 rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#92400E]"
+          >
+            Try Again
+          </button>
         </div>
       </div>
     );
@@ -859,6 +903,8 @@ export function App() {
             }}
             settings={settings}
             onUpdateSettings={handleUpdateSettings}
+            hasCustomSettings={hasCustomSettings}
+            onResetSettings={handleResetSettings}
             viewMode={viewMode}
             maxGraphNodes={viewMode === 'ego' ? maxGraphNodesEgo : maxGraphNodesGlobal}
             onChangeMaxGraphNodes={(val) =>

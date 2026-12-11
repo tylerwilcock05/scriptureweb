@@ -49,9 +49,19 @@ export function useScriptureData(scope: ScopePreset) {
   const [loading, setLoading] = useState(true);
   const [loadingVolume, setLoadingVolume] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  const retryLoad = () => {
+    setLoadError(null);
+    if (ntBooks.length === 0) {
+      setLoading(true);
+    }
+    setRetryKey((k) => k + 1);
+  };
 
   // Initial startup load: New Testament + lightweight Bible authorship map
   useEffect(() => {
+    if (ntBooks.length > 0) return;
     let active = true;
     Promise.all([
       fetchJsonWithCache<BibleBook[]>('/data/kjv-new-testament.json').then((data) => {
@@ -74,7 +84,7 @@ export function useScriptureData(scope: ScopePreset) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [ntBooks.length, retryKey]);
 
   // Lazy-load Old Testament & Book of Mormon volumes + BoM authorship map on demand
   useEffect(() => {
@@ -134,7 +144,7 @@ export function useScriptureData(scope: ScopePreset) {
     return () => {
       active = false;
     };
-  }, [scope, otBooks, bomBooks, bomAuthors]);
+  }, [scope, otBooks, bomBooks, bomAuthors, retryKey]);
 
   const allLoadedBooks = useMemo(
     () => [...(otBooks ?? []), ...ntBooks, ...(bomBooks ?? [])],
@@ -151,5 +161,6 @@ export function useScriptureData(scope: ScopePreset) {
     loading,
     loadingVolume,
     loadError,
+    retryLoad,
   };
 }

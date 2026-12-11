@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileText,
   Filter,
+  RotateCcw,
   SlidersHorizontal,
   Sparkles,
   X,
@@ -38,6 +39,8 @@ interface ControlsSidebarProps {
   onOpenCustomModal: () => void;
   settings: AnalysisSettings;
   onUpdateSettings: (patch: Partial<AnalysisSettings>) => void;
+  hasCustomSettings?: boolean;
+  onResetSettings?: () => void;
   viewMode: ViewMode;
   maxGraphNodes: number;
   onChangeMaxGraphNodes: (val: number) => void;
@@ -86,6 +89,8 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
   onOpenCustomModal,
   settings,
   onUpdateSettings,
+  hasCustomSettings = false,
+  onResetSettings,
   viewMode,
   maxGraphNodes,
   onChangeMaxGraphNodes,
@@ -527,9 +532,22 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
 
       {/* Proximity Settings */}
       <section className="mb-5 border-t border-[#ECE4D7] pt-4">
-        <div className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#7A6F61]">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[#B45309]" />
-          Proximity Analysis
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#7A6F61]">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#B45309]" />
+            Proximity Analysis
+          </div>
+          {hasCustomSettings && onResetSettings && (
+            <button
+              type="button"
+              onClick={onResetSettings}
+              title="Reset proximity and word filters to defaults"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E5DDD0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7A6F61] transition hover:border-[#B45309] hover:text-[#92400E]"
+            >
+              <RotateCcw className="h-2.5 w-2.5" />
+              Reset
+            </button>
+          )}
         </div>
 
         {/* Window Size */}

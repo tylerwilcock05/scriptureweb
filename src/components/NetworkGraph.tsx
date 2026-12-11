@@ -373,24 +373,27 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     );
   };
 
+  const keyHandlersRef = useRef({ handleZoomBy, handleResetView });
+  keyHandlersRef.current = { handleZoomBy, handleResetView };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
-        handleZoomBy(1.25);
+        keyHandlersRef.current.handleZoomBy(1.25);
       } else if (e.key === '-') {
         e.preventDefault();
-        handleZoomBy(0.8);
+        keyHandlersRef.current.handleZoomBy(0.8);
       } else if (e.key === '0') {
         e.preventDefault();
-        handleResetView();
+        keyHandlersRef.current.handleResetView();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   const handleExportSvg = () => {
     exportSvgDiagram(

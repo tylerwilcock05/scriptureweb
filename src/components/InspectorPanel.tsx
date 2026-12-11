@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookMarked,
@@ -237,7 +237,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     highlightTerms?: Array<{ term: string; role: 'a' | 'b' | 'c' }>;
   } | null>(null);
 
-  const chapterAdj = (() => {
+  const chapterAdj = useMemo(() => {
     if (!readingChapter) return { prev: null, next: null };
     const bIdx = allBooks.findIndex((b) => b.name === readingChapter.bookName);
     if (bIdx === -1) return { prev: null, next: null };
@@ -255,7 +255,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           ? { bookName: allBooks[bIdx + 1].name, chapter: 1 }
           : null;
     return { prev, next };
-  })();
+  }, [allBooks, readingChapter]);
 
   const stepChapter = (target: { bookName: string; chapter: number } | null) => {
     if (!target || !readingChapter) return;
@@ -266,23 +266,28 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     });
   };
 
+  const chapterKeyStateRef = useRef({ prev: chapterAdj.prev, next: chapterAdj.next, stepChapter });
+  chapterKeyStateRef.current = { prev: chapterAdj.prev, next: chapterAdj.next, stepChapter };
+
+  const isReadingChapterOpen = Boolean(readingChapter);
   useEffect(() => {
-    if (!readingChapter) return;
+    if (!isReadingChapterOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const { prev, next, stepChapter: step } = chapterKeyStateRef.current;
       if (e.key === 'Escape') {
         e.preventDefault();
         setReadingChapter(null);
-      } else if (e.key === 'ArrowLeft' && chapterAdj.prev) {
+      } else if (e.key === 'ArrowLeft' && prev) {
         e.preventDefault();
-        stepChapter(chapterAdj.prev);
-      } else if (e.key === 'ArrowRight' && chapterAdj.next) {
+        step(prev);
+      } else if (e.key === 'ArrowRight' && next) {
         e.preventDefault();
-        stepChapter(chapterAdj.next);
+        step(next);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [readingChapter, chapterAdj.prev, chapterAdj.next]);
+  }, [isReadingChapterOpen]);
 
   useEffect(() => {
     if (!readingChapter?.startVerse) return;
