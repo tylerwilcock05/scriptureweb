@@ -316,6 +316,10 @@ async function run() {
     await page.locator('main form button:has-text("Christ")').first().dispatchEvent('mousedown');
     await page.locator('input[aria-label="First bridge word"]').fill('grace');
     await page.locator('main form button[type="submit"]').click();
+    await page.locator('button[aria-label="Swap bridge words"]').click();
+    assert.equal(await page.locator('input[aria-label="First bridge word"]').inputValue(), 'peace');
+    await page.locator('button[aria-label="Swap bridge words"]').click();
+    assert.equal(await page.locator('input[aria-label="First bridge word"]').inputValue(), 'grace');
     const triadBadge = page.locator('main button:has-text("All 3 in")').first();
     if ((await triadBadge.count()) > 0) {
       await triadBadge.click();
@@ -384,7 +388,7 @@ async function run() {
     await christSection.locator('button').first().click();
     await page.locator('aside:has-text("Author: Jesus Christ (3 Nephi)")').waitFor({ state: 'visible' });
 
-    await page.getByRole('button', { name: 'Passages' }).click();
+    await page.getByRole('button', { name: /^Passages/ }).click();
     await page.locator('aside:has-text("Across the 15 Books")').waitFor({ state: 'visible' });
 
     // Custom Text workflow: load sample, verify live word/section counter, analyze, verify dynamic title, empty Compare Writers message, & reload persistence
@@ -412,6 +416,19 @@ async function run() {
     await page.locator('[role="dialog"]:has-text("Saved Custom Texts")').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.locator('[role="dialog"]').waitFor({ state: 'hidden' });
+
+    // Top search combobox keyboard navigation ('/' focus + ArrowDown + Enter) + Passages Export buttons
+    await page.getByRole('button', { name: 'Word Focus' }).click();
+    await page.waitForSelector('g.graph-node');
+    const searchInput = page.locator('input[aria-label="Search word to focus or compare"]');
+    await searchInput.click();
+    await searchInput.fill('merc');
+    await page.locator('#word-search-listbox').waitFor({ state: 'visible' });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('g.graph-node');
+    await page.getByRole('button', { name: /^Passages/ }).click();
+    await page.locator('aside button[aria-label="Export matching passages as Markdown"]').waitFor({ state: 'visible' });
 
     // Study Journal: Add standalone reflection note and verify Copy / Export buttons appear
     await page.locator('aside button:has-text("Journal")').click();

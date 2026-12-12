@@ -29,7 +29,7 @@ import {
   OT_BOOK_NAMES,
 } from '../analysis/corpusLoader';
 import { formatJournalMarkdown } from '../hooks/useStudyJournal';
-import { copyTextToClipboard, downloadTextFile } from '../utils/browserActions';
+import { copyTextToClipboard, downloadTextFile, slugifyFilename } from '../utils/browserActions';
 import type {
   BibleBook,
   EvidenceMatch,
@@ -81,6 +81,19 @@ interface InspectorPanelProps {
   passageQuery?: string;
   onChangePassageQuery?: (q: string) => void;
   onExcludeWord?: (word: string) => void;
+}
+
+/** Formats evidence passages as citation-ready Markdown for notes or essays. */
+export function formatPassagesMarkdown(heading: string, matches: EvidenceMatch[]): string {
+  const lines = [`# Scripture Passages: ${heading}`, ''];
+  for (const match of matches) {
+    const fullText = [match.contextPrefix, match.text, match.contextSuffix]
+      .filter(Boolean)
+      .join(' ');
+    const meta = match.author ? ` (${match.author})` : '';
+    lines.push(`## ${match.reference}${meta}`, `> ${fullText}`, '');
+  }
+  return lines.join('\n');
 }
 
 function highlightClassForRole(role: 'a' | 'b' | 'c'): string {
@@ -320,20 +333,43 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     });
   };
 
+  const copyWithFeedback = async (key: string, payload: string) => {
+    const ok = await copyTextToClipboard(payload);
+    if (ok) {
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((cur) => (cur === key ? null : cur));
+      }, 1500);
+    }
+  };
+
+  const passageHeading =
+    selectedPair && selectedPairDisplays
+      ? triadWordDisplay
+        ? `${selectedPairDisplays[0]} ↔ ${selectedPairDisplays[1]} + ${triadWordDisplay}`
+        : `${selectedPairDisplays[0]} ↔ ${selectedPairDisplays[1]}`
+      : selectedWordDisplay ?? selectedWord ?? 'Passages';
+
   const handleExportMarkdown = () => {
     const markdown = formatJournalMarkdown(journalEntries);
     downloadTextFile('scripture-study-notes.md', markdown, 'text/markdown;charset=utf-8');
   };
 
-  const handleCopyJournal = async () => {
-    const markdown = formatJournalMarkdown(journalEntries);
-    const ok = await copyTextToClipboard(markdown);
-    if (ok) {
-      setCopiedKey('journal:all');
-      setTimeout(() => {
-        setCopiedKey((cur) => (cur === 'journal:all' ? null : cur));
-      }, 1500);
-    }
+  const handleCopyJournal = () => copyWithFeedback('journal:all', formatJournalMarkdown(journalEntries));
+
+  const handleExportPassagesMarkdown = () => {
+    if (matches.length === 0) return;
+    const markdown = formatPassagesMarkdown(passageHeading, matches);
+    downloadTextFile(
+      `passages-${slugifyFilename(passageHeading)}.md`,
+      markdown,
+      'text/markdown;charset=utf-8'
+    );
+  };
+
+  const handleCopyPassages = () => {
+    if (matches.length === 0) return;
+    return copyWithFeedback('passages:all', formatPassagesMarkdown(passageHeading, matches));
   };
 
   const handleSaveNewNote = (e: React.FormEvent) => {
@@ -345,15 +381,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     setIsAddingNote(false);
   };
 
-  const handleCopyVerse = async (key: string, reference: string, text: string) => {
-    const ok = await copyTextToClipboard(`"${text}" — ${reference}`);
-    if (ok) {
-      setCopiedKey(key);
-      setTimeout(() => {
-        setCopiedKey((cur) => (cur === key ? null : cur));
-      }, 1500);
-    }
-  };
+  const handleCopyVerse = (key: string, reference: string, text: string) =>
+    copyWithFeedback(key, `"${text}" — ${reference}`);
 
   const normalizedJournalQuery = journalQuery.trim().toLowerCase();
   const visibleJournalEntries = normalizedJournalQuery
@@ -366,6 +395,41 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     : journalEntries;
 
   const maxBookCount = Math.max(1, ...Object.values(bookCounts));
+
+  const renderPassagesExportControls = () =>
+    matches.length > 0 ? (
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => void handleCopyPassages()}
+          title="Copy visible passages as Markdown"
+          aria-label="Copy matching passages"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-2 py-0.5 text-[10px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+        >
+          {copiedKey === 'passages:all' ? (
+            <>
+              <Check className="h-3 w-3 text-[#15803D]" />
+              Copied
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" />
+              Copy
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={handleExportPassagesMarkdown}
+          title="Download visible passages as Markdown"
+          aria-label="Export matching passages as Markdown"
+          className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-2 py-0.5 text-[10px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+        >
+          <Download className="h-3 w-3" />
+          Export .md
+        </button>
+      </div>
+    ) : null;
 
   return (
     <aside className="flex h-full w-full flex-col border-l border-[#E6DEC8] bg-[#FDFBF7]">
@@ -585,6 +649,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </button>
                   </div>
                 </div>
+                {renderPassagesExportControls() && (
+                  <div className="mt-2 flex justify-end">{renderPassagesExportControls()}</div>
+                )}
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <span className="rounded-md bg-[#FDE68A] px-2 py-0.5 text-sm font-semibold text-[#78350F]">
                     {selectedPairDisplays[0]}
@@ -654,8 +721,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
             ) : selectedWord ? (
               <div className="mb-3 rounded-2xl border border-[#E6DEC8] bg-white p-3.5 shadow-2xs">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9384]">
-                  Passages Containing ({totalCount})
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#9E9384]">
+                    Passages Containing ({totalCount})
+                  </div>
+                  {renderPassagesExportControls()}
                 </div>
                 <div className="mt-1 flex items-center justify-between">
                   <span className="rounded-md bg-[#FDE68A] px-2.5 py-0.5 text-sm font-semibold text-[#78350F]">

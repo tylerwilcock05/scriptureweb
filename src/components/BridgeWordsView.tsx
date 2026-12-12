@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   ArrowRight,
   Compass,
   Download,
@@ -112,6 +113,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
   const [inputA, setInputA] = useState(wordA);
   const [inputB, setInputB] = useState(wordB);
   const [openField, setOpenField] = useState<'a' | 'b' | null>(null);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
   const [hoveredBridge, setHoveredBridge] = useState<string | null>(null);
 
   useEffect(() => {
@@ -162,6 +164,52 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
     openField === 'a' ? rankVocabularySuggestions(vocabulary, inputA, 8) : [];
   const suggestionsB =
     openField === 'b' ? rankVocabularySuggestions(vocabulary, inputB, 8) : [];
+
+  const selectSuggestion = (field: 'a' | 'b', selectedWord: string) => {
+    setOpenField(null);
+    setActiveSuggestionIdx(0);
+    if (field === 'a') {
+      setInputA(selectedWord);
+      onChangePair(selectedWord, normalizeToken(inputB || wordB) || wordB);
+    } else {
+      setInputB(selectedWord);
+      onChangePair(normalizeToken(inputA || wordA) || wordA, selectedWord);
+    }
+  };
+
+  const handleSwapWords = () => {
+    const nextA = normalizeToken(inputB || wordB) || wordB;
+    const nextB = normalizeToken(inputA || wordA) || wordA;
+    setOpenField(null);
+    setInputA(nextA);
+    setInputB(nextB);
+    if (nextA && nextB) {
+      onChangePair(nextA, nextB);
+    }
+  };
+
+  const handleFieldKeyDown = (
+    field: 'a' | 'b',
+    suggestions: ReturnType<typeof rankVocabularySuggestions>,
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === 'Escape') {
+      setOpenField(null);
+      return;
+    }
+    if (openField !== field || suggestions.length === 0) return;
+    const bounded = Math.min(activeSuggestionIdx, suggestions.length - 1);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveSuggestionIdx((bounded + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSuggestionIdx((bounded - 1 + suggestions.length) % suggestions.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      selectSuggestion(field, suggestions[Math.max(0, bounded)].item.word);
+    }
+  };
 
   const handleSvgKeyActivate = (e: React.KeyboardEvent, action: () => void) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -234,99 +282,122 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
             </div>
 
             <form onSubmit={handleApply} className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
-                <input
-                  type="text"
-                  aria-label="First bridge word"
-                  value={inputA}
-                  onFocus={() => setOpenField('a')}
-                  onBlur={() => setTimeout(() => setOpenField((f) => (f === 'a' ? null : f)), 140)}
-                  onChange={(e) => {
-                    setInputA(e.target.value);
-                    setOpenField('a');
-                  }}
-                  placeholder="First word..."
-                  className="w-40 rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pr-2.5 pl-8 text-xs font-medium text-[#1F1C18] focus:border-[#B45309] focus:bg-white focus:outline-none"
-                />
-                {openField === 'a' && suggestionsA.length > 0 && (
-                  <div className="absolute right-0 left-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E5DDD0] bg-white p-1 shadow-lg">
-                    {suggestionsA.map(({ item, matchedVariant }) => (
+              {(
+                [
+                  {
+                    field: 'a' as const,
+                    ariaLabel: 'First bridge word',
+                    placeholder: 'First word...',
+                    value: inputA,
+                    setValue: setInputA,
+                    suggestions: suggestionsA,
+                    hoverBg: 'hover:bg-[#FEF3C7]/60',
+                    activeBg: 'bg-[#FEF3C7]/85',
+                  },
+                  {
+                    field: 'b' as const,
+                    ariaLabel: 'Second bridge word',
+                    placeholder: 'Second word...',
+                    value: inputB,
+                    setValue: setInputB,
+                    suggestions: suggestionsB,
+                    hoverBg: 'hover:bg-[#DBEAFE]/60',
+                    activeBg: 'bg-[#DBEAFE]/85',
+                  },
+                ] as const
+              ).map((cfg, fieldIdx) => {
+                const isOpen = openField === cfg.field && cfg.suggestions.length > 0;
+                const boundedIdx = isOpen
+                  ? Math.min(activeSuggestionIdx, cfg.suggestions.length - 1)
+                  : -1;
+                return (
+                  <React.Fragment key={cfg.field}>
+                    {fieldIdx === 1 && (
                       <button
-                        key={item.word}
                         type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          setInputA(item.word);
-                          setOpenField(null);
-                          onChangePair(item.word, normalizeToken(inputB || wordB) || wordB);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[#FEF3C7]/60"
+                        onClick={handleSwapWords}
+                        title="Swap bridge words"
+                        aria-label="Swap bridge words"
+                        className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] p-1.5 text-[#6E655A] transition hover:border-[#B45309] hover:bg-[#FEF3C7]/60 hover:text-[#92400E]"
                       >
-                        <span className="flex min-w-0 items-center gap-1 font-medium text-[#1F1C18]">
-                          <span className="truncate">{item.displayWord}</span>
-                          {matchedVariant && (
-                            <span className="shrink-0 rounded bg-[#F5EFE4] px-1 py-0.2 text-[9px] text-[#7A6F61]">
-                              via {matchedVariant}
-                            </span>
-                          )}
-                        </span>
-                        <span className="shrink-0 text-[10px] text-[#8E8273]">
-                          {item.frequency}×
-                        </span>
+                        <ArrowLeftRight className="h-3.5 w-3.5" />
                       </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <span className="text-xs font-semibold text-[#9E9384]">↔</span>
-
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
-                <input
-                  type="text"
-                  aria-label="Second bridge word"
-                  value={inputB}
-                  onFocus={() => setOpenField('b')}
-                  onBlur={() => setTimeout(() => setOpenField((f) => (f === 'b' ? null : f)), 140)}
-                  onChange={(e) => {
-                    setInputB(e.target.value);
-                    setOpenField('b');
-                  }}
-                  placeholder="Second word..."
-                  className="w-40 rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pr-2.5 pl-8 text-xs font-medium text-[#1F1C18] focus:border-[#B45309] focus:bg-white focus:outline-none"
-                />
-                {openField === 'b' && suggestionsB.length > 0 && (
-                  <div className="absolute right-0 left-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E5DDD0] bg-white p-1 shadow-lg">
-                    {suggestionsB.map(({ item, matchedVariant }) => (
-                      <button
-                        key={item.word}
-                        type="button"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          setInputB(item.word);
-                          setOpenField(null);
-                          onChangePair(normalizeToken(inputA || wordA) || wordA, item.word);
+                    )}
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
+                      <input
+                        type="text"
+                        role="combobox"
+                        aria-label={cfg.ariaLabel}
+                        aria-expanded={isOpen}
+                        aria-controls={`bridge-listbox-${cfg.field}`}
+                        aria-activedescendant={
+                          isOpen && boundedIdx >= 0
+                            ? `bridge-option-${cfg.field}-${boundedIdx}`
+                            : undefined
+                        }
+                        value={cfg.value}
+                        onFocus={() => {
+                          setOpenField(cfg.field);
+                          setActiveSuggestionIdx(0);
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[#DBEAFE]/60"
-                      >
-                        <span className="flex min-w-0 items-center gap-1 font-medium text-[#1F1C18]">
-                          <span className="truncate">{item.displayWord}</span>
-                          {matchedVariant && (
-                            <span className="shrink-0 rounded bg-[#F5EFE4] px-1 py-0.2 text-[9px] text-[#7A6F61]">
-                              via {matchedVariant}
-                            </span>
-                          )}
-                        </span>
-                        <span className="shrink-0 text-[10px] text-[#8E8273]">
-                          {item.frequency}×
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                        onBlur={() =>
+                          setTimeout(() => setOpenField((f) => (f === cfg.field ? null : f)), 140)
+                        }
+                        onKeyDown={(e) => handleFieldKeyDown(cfg.field, cfg.suggestions, e)}
+                        onChange={(e) => {
+                          cfg.setValue(e.target.value);
+                          setOpenField(cfg.field);
+                          setActiveSuggestionIdx(0);
+                        }}
+                        placeholder={cfg.placeholder}
+                        className="w-40 rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pr-2.5 pl-8 text-xs font-medium text-[#1F1C18] focus:border-[#B45309] focus:bg-white focus:outline-none"
+                      />
+                      {isOpen && (
+                        <div
+                          id={`bridge-listbox-${cfg.field}`}
+                          role="listbox"
+                          aria-label={`${cfg.ariaLabel} suggestions`}
+                          className="absolute right-0 left-0 z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-[#E5DDD0] bg-white p-1 shadow-lg"
+                        >
+                          {cfg.suggestions.map(({ item, matchedVariant }, sIdx) => {
+                            const isActive = sIdx === boundedIdx;
+                            return (
+                              <button
+                                key={item.word}
+                                id={`bridge-option-${cfg.field}-${sIdx}`}
+                                role="option"
+                                aria-selected={isActive}
+                                type="button"
+                                onMouseEnter={() => setActiveSuggestionIdx(sIdx)}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  selectSuggestion(cfg.field, item.word);
+                                }}
+                                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs ${
+                                  isActive ? cfg.activeBg : cfg.hoverBg
+                                }`}
+                              >
+                                <span className="flex min-w-0 items-center gap-1 font-medium text-[#1F1C18]">
+                                  <span className="truncate">{item.displayWord}</span>
+                                  {matchedVariant && (
+                                    <span className="shrink-0 rounded bg-[#F5EFE4] px-1 py-0.2 text-[9px] text-[#7A6F61]">
+                                      via {matchedVariant}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="shrink-0 text-[10px] text-[#8E8273]">
+                                  {item.frequency}×
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </React.Fragment>
+                );
+              })}
 
               <button
                 type="submit"

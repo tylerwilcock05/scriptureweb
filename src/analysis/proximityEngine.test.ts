@@ -27,6 +27,7 @@ import {
 } from './corpusLoader';
 import { resolveCanonicalWord } from './lemmatizer';
 import { formatJournalMarkdown } from '../hooks/useStudyJournal';
+import { formatPassagesMarkdown } from '../components/InspectorPanel';
 import { computeAuthorDiff } from '../components/WritersComparisonView';
 import { createProximityWorkerState } from '../workers/proximityWorker';
 import type {
@@ -536,6 +537,24 @@ describe('UI and worker helpers', () => {
     expect(md).toContain('> For God so loved the world...');
     expect(md).toContain('Core gospel promise.');
     expect(md).toContain('## Connection: Faith ↔ Love');
+
+    const passagesMd = formatPassagesMarkdown('Grace ↔ Peace', [
+      {
+        segmentId: 'Romans:1:7',
+        reference: 'Romans 1:7',
+        bookName: 'Romans',
+        chapter: 1,
+        verse: 7,
+        author: 'Paul',
+        text: 'Grace to you and peace from God our Father.',
+        minDistance: 3,
+        occurrences: [],
+        highlights: [],
+      },
+    ]);
+    expect(passagesMd).toContain('# Scripture Passages: Grace ↔ Peace');
+    expect(passagesMd).toContain('## Romans 1:7 (Paul)');
+    expect(passagesMd).toContain('> Grace to you and peace from God our Father.');
   });
 
   it('partitions shared and unique companion words cleanly in computeAuthorDiff', () => {

@@ -1274,6 +1274,112 @@ describe('Secondary components, worker comparison, and data hook', () => {
       'Compare Paul and Nephi on grace.'
     );
 
+    // BridgeWordsView: Swap button and ArrowDown+Enter combobox selection
+    const onChangeBridgePair = vi.fn();
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 1, word: 'grace', displayWord: 'Grace', frequency: 120 },
+            { id: 2, word: 'peace', displayWord: 'Peace', frequency: 90 },
+            { id: 3, word: 'grant', displayWord: 'Grant', frequency: 25 },
+          ]}
+          bridges={[]}
+          wordA="grace"
+          wordB="peace"
+          displayA="Grace"
+          displayB="Peace"
+          hasA={true}
+          hasB={true}
+          onChangePair={onChangeBridgePair}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    const swapBridgeBtn = container.querySelector(
+      'button[aria-label="Swap bridge words"]'
+    ) as HTMLButtonElement;
+    expect(swapBridgeBtn).not.toBeNull();
+    await act(async () => {
+      swapBridgeBtn.click();
+    });
+    expect(onChangeBridgePair).toHaveBeenCalledWith('peace', 'grace');
+
+    const firstBridgeInput = container.querySelector(
+      'input[aria-label="First bridge word"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      firstBridgeInput.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        firstBridgeInput,
+        'gr'
+      );
+      firstBridgeInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      firstBridgeInput.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+      );
+    });
+    await act(async () => {
+      firstBridgeInput.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      );
+    });
+    expect(onChangeBridgePair).toHaveBeenLastCalledWith('grant', 'grace');
+
+    // InspectorPanel Passages: shows Copy & Export .md buttons when matches exist
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { Romans: 1 },
+            matches: [
+              {
+                segmentId: 'Romans:1:7',
+                reference: 'Romans 1:7',
+                bookName: 'Romans',
+                chapter: 1,
+                verse: 7,
+                text: 'Grace to you and peace from God our Father.',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(container.querySelector('button[aria-label="Copy matching passages"]')).not.toBeNull();
+    expect(
+      container.querySelector('button[aria-label="Export matching passages as Markdown"]')
+    ).not.toBeNull();
+
     act(() => {
       root.unmount();
     });

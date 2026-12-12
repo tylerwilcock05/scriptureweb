@@ -111,6 +111,7 @@ export function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchActiveIdx, setSearchActiveIdx] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [showLeftDrawer, setShowLeftDrawer] = useState(false);
@@ -162,11 +163,13 @@ export function App() {
   // Keyboard shortcut: '/' focuses word search, Escape closes shortcuts popover
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.key === '/' &&
-        document.activeElement?.tagName !== 'INPUT' &&
-        document.activeElement?.tagName !== 'TEXTAREA'
-      ) {
+      const activeEl = document.activeElement as HTMLElement | null;
+      const isTypingTarget =
+        activeEl?.tagName === 'INPUT' ||
+        activeEl?.tagName === 'TEXTAREA' ||
+        activeEl?.tagName === 'SELECT' ||
+        Boolean(activeEl?.isContentEditable);
+      if (e.key === '/' && !isTypingTarget) {
         e.preventDefault();
         searchInputRef.current?.focus();
       } else if (e.key === 'Escape') {
@@ -544,10 +547,32 @@ export function App() {
     }
   };
 
+  const boundedSearchIdx =
+    searchSuggestions.length > 0 ? Math.min(searchActiveIdx, searchSuggestions.length - 1) : -1;
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchSuggestions.length > 0) {
-      handleFocusWord(searchSuggestions[0].item.word);
+      const chosen = searchSuggestions[Math.max(0, boundedSearchIdx)] ?? searchSuggestions[0];
+      handleFocusWord(chosen.item.word);
+    }
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setIsSearchOpen(false);
+      searchInputRef.current?.blur();
+      return;
+    }
+    if (!isSearchOpen || searchSuggestions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSearchActiveIdx((prev) => (prev + 1) % searchSuggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSearchActiveIdx((prev) =>
+        (prev - 1 + searchSuggestions.length) % searchSuggestions.length
+      );
     }
   };
 
@@ -653,46 +678,86 @@ export function App() {
             <input
               ref={searchInputRef}
               type="text"
+              role="combobox"
+              aria-label="Search word to focus or compare"
+              aria-expanded={isSearchOpen && searchSuggestions.length > 0}
+              aria-controls="word-search-listbox"
+              aria-activedescendant={
+                isSearchOpen && boundedSearchIdx >= 0
+                  ? `word-search-option-${boundedSearchIdx}`
+                  : undefined
+              }
               value={searchQuery}
               onFocus={() => setIsSearchOpen(true)}
               onBlur={() => setTimeout(() => setIsSearchOpen(false), 160)}
+              onKeyDown={handleSearchKeyDown}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
+                setSearchActiveIdx(0);
                 setIsSearchOpen(true);
               }}
               placeholder="Search word to focus (or compare)..."
               className="w-full rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] py-2 pr-9 pl-9 text-sm text-[#1F1C18] placeholder-[#9E9384] transition focus:border-[#B45309] focus:bg-white focus:outline-none"
             />
-            <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-[#DFD6C7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#9E9384] sm:inline">
-              /
-            </kbd>
+            {searchQuery ? (
+              <button
+                type="button"
+                aria-label="Clear word search"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchActiveIdx(0);
+                  searchInputRef.current?.focus();
+                }}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] transition hover:text-[#1F1C18]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-[#DFD6C7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#9E9384] sm:inline">
+                /
+              </kbd>
+            )}
           </form>
 
           {isSearchOpen && searchSuggestions.length > 0 && (
-            <div className="absolute right-0 left-0 z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#E5DDD0] bg-white p-1.5 shadow-xl">
-              {searchSuggestions.map(({ item, matchedVariant }) => (
-                <button
-                  key={item.word}
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    handleFocusWord(item.word);
-                  }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition hover:bg-[#FEF3C7]/50"
-                >
-                  <span className="flex items-center gap-1.5 font-medium text-[#1F1C18]">
-                    {item.displayWord}
-                    {matchedVariant && (
-                      <span className="rounded bg-[#F5EFE4] px-1.5 py-0.2 text-[10px] font-medium text-[#7A6F61]">
-                        via {matchedVariant}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-xs text-[#8E8273]">
-                    {item.frequency.toLocaleString()}×
-                  </span>
-                </button>
-              ))}
+            <div
+              id="word-search-listbox"
+              role="listbox"
+              aria-label="Word search suggestions"
+              className="absolute right-0 left-0 z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#E5DDD0] bg-white p-1.5 shadow-xl"
+            >
+              {searchSuggestions.map(({ item, matchedVariant }, idx) => {
+                const isActive = idx === boundedSearchIdx;
+                return (
+                  <button
+                    key={item.word}
+                    id={`word-search-option-${idx}`}
+                    role="option"
+                    aria-selected={isActive}
+                    type="button"
+                    onMouseEnter={() => setSearchActiveIdx(idx)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleFocusWord(item.word);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
+                      isActive ? 'bg-[#FEF3C7]/75' : 'hover:bg-[#FEF3C7]/50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5 font-medium text-[#1F1C18]">
+                      {item.displayWord}
+                      {matchedVariant && (
+                        <span className="rounded bg-[#F5EFE4] px-1.5 py-0.2 text-[10px] font-medium text-[#7A6F61]">
+                          via {matchedVariant}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-xs text-[#8E8273]">
+                      {item.frequency.toLocaleString()}×
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
