@@ -174,6 +174,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
               <button
                 key={vol.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onChangeScope(vol.id)}
                 className={`rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
                   active
@@ -188,6 +189,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
         </div>
 
         <select
+          aria-label="Scripture scope"
           value={scope}
           onChange={(e) => {
             const val = e.target.value as ScopePreset;
@@ -592,6 +594,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Word distance window"
             min={1}
             max={20}
             value={settings.windowSize}
@@ -614,6 +617,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => onUpdateSettings({ scoringMethod: opt.id })}
                   className={`w-full rounded-xl border px-3 py-2 text-left transition ${
                     selected
@@ -657,6 +661,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
             </div>
             <input
               type="range"
+              aria-label={viewMode === 'ego' ? 'Related words shown' : 'Words in thematic map'}
               min={viewMode === 'ego' ? 8 : 20}
               max={viewMode === 'ego' ? 38 : 85}
               value={maxGraphNodes}
@@ -787,6 +792,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
           </div>
           <input
             type="range"
+            aria-label="Minimum word appearances"
             min={1}
             max={25}
             value={settings.minWordFreq}
@@ -800,6 +806,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
           <form onSubmit={handleAddExcludeWord} className="flex gap-1.5">
             <input
               type="text"
+              aria-label="Exclude word from analysis"
               value={excludeInput}
               onChange={(e) => setExcludeInput(e.target.value)}
               placeholder="Exclude a word..."

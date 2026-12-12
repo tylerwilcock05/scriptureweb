@@ -289,6 +289,7 @@ async function run() {
     await page.locator('main h3:has-text("Shared Themes")').waitFor({ state: 'visible' });
     await page.locator('main h3:has-text("Unique to James")').waitFor({ state: 'visible' });
     await page.locator('main button:has-text("Export Diff .md")').waitFor({ state: 'visible' });
+    await page.locator('main button[aria-label="Copy author diff as Markdown"]').waitFor({ state: 'visible' });
     await page.locator('button[aria-label="Swap Author A and Author B"]').click();
     assert.equal(await page.locator('select[aria-label="Compare Author A"]').inputValue(), 'bible:James');
     await page.locator('button[aria-label="Swap Author A and Author B"]').click();

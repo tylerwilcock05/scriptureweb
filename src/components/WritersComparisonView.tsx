@@ -3,7 +3,9 @@ import {
   ArrowLeftRight,
   ArrowRight,
   BookOpen,
+  Check,
   Compass,
+  Copy,
   Download,
   GitCompare,
   Layers,
@@ -18,7 +20,7 @@ import {
   type AuthorBucket,
 } from '../analysis/corpusLoader';
 import { useAuthorComparison } from '../hooks/useAuthorComparison';
-import { downloadTextFile, slugifyFilename } from '../utils/browserActions';
+import { copyTextToClipboard, downloadTextFile, slugifyFilename } from '../utils/browserActions';
 import type {
   AnalysisSettings,
   AuthorSortMode,
@@ -137,7 +139,8 @@ export function formatAuthorDiffMarkdown(
 }
 
 function escapeCsvCell(value: string | number): string {
-  const str = String(value);
+  const raw = String(value);
+  const str = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -464,9 +467,15 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   const primaryDisplayWord =
     authorCards.find((c) => c.wordCount > 0)?.displayWord ?? focalWord;
 
+  const [copiedDiff, setCopiedDiff] = useState(false);
+
   const diffResult = useMemo(() => {
     const cardA = authorCards.find((c) => c.bucket.id === diffAuthorAId) ?? authorCards[0];
-    const cardB = authorCards.find((c) => c.bucket.id === diffAuthorBId) ?? authorCards[1];
+    const exactB = authorCards.find((c) => c.bucket.id === diffAuthorBId);
+    const cardB =
+      exactB && (!cardA || exactB.bucket.id !== cardA.bucket.id)
+        ? exactB
+        : authorCards.find((c) => c.bucket.id !== cardA?.bucket.id) ?? authorCards[1];
     if (!cardA || !cardB) return null;
     const useWorkerFull =
       diffContext &&
@@ -488,6 +497,36 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
       md,
       'text/markdown;charset=utf-8'
     );
+  };
+
+  const handleCopyDiffMarkdown = async () => {
+    if (!diffResult) return;
+    const ok = await copyTextToClipboard(formatAuthorDiffMarkdown(diffResult, primaryDisplayWord));
+    if (ok) {
+      setCopiedDiff(true);
+      setTimeout(() => setCopiedDiff(false), 1500);
+    }
+  };
+
+  const renderCompareAuthorOptions = (buckets: AuthorBucket[]) => {
+    const bible = buckets.filter((b) => b.volume === 'Bible');
+    const bom = buckets.filter((b) => b.volume === 'Book of Mormon');
+    const renderOpt = (b: AuthorBucket) => (
+      <option key={b.id} value={b.id}>
+        {b.name}
+      </option>
+    );
+    if (bible.length > 0 && bom.length > 0) {
+      return (
+        <>
+          <optgroup label={`Bible Authors (${bible.length})`}>{bible.map(renderOpt)}</optgroup>
+          <optgroup label={`Book of Mormon Voices (${bom.length})`}>
+            {bom.map(renderOpt)}
+          </optgroup>
+        </>
+      );
+    }
+    return buckets.map(renderOpt);
   };
 
   const handleExportGridMarkdown = () => {
@@ -802,14 +841,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       onChange={(e) => updateDiffPair(e.target.value, diffAuthorBId)}
                       className="rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-xs font-semibold text-[#78350F] focus:border-[#B45309] focus:outline-none"
                     >
-                      {activeBuckets.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                          {scope === 'bible-bom'
-                            ? ` (${b.volume === 'Bible' ? 'Bible' : 'BoM'})`
-                            : ''}
-                        </option>
-                      ))}
+                      {renderCompareAuthorOptions(activeBuckets)}
                     </select>
 
                     <button
@@ -831,16 +863,27 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       onChange={(e) => updateDiffPair(diffAuthorAId, e.target.value)}
                       className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#1E3A8A] focus:border-[#355C7D] focus:outline-none"
                     >
-                      {activeBuckets.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                          {scope === 'bible-bom'
-                            ? ` (${b.volume === 'Bible' ? 'Bible' : 'BoM'})`
-                            : ''}
-                        </option>
-                      ))}
+                      {renderCompareAuthorOptions(activeBuckets)}
                     </select>
 
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyDiffMarkdown()}
+                      aria-label="Copy author diff as Markdown"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-3 py-2 text-xs font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                    >
+                      {copiedDiff ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Diff
+                        </>
+                      )}
+                    </button>
                     <button
                       type="button"
                       onClick={handleExportDiffMarkdown}

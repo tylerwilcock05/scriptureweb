@@ -1478,6 +1478,74 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelectorAll('select[aria-label="Filter by Author or Speaker"] optgroup')
     ).map((g) => g.getAttribute('label'));
     expect(optgroups).toEqual(['Bible Authors (1)', 'Book of Mormon Voices (1)']);
+    expect(container.querySelector('select[aria-label="Scripture scope"]')).not.toBeNull();
+    expect(container.querySelector('input[aria-label="Word distance window"]')).not.toBeNull();
+    expect(container.querySelector('input[aria-label="Minimum word appearances"]')).not.toBeNull();
+    expect(
+      container.querySelector('input[aria-label="Exclude word from analysis"]')
+    ).not.toBeNull();
+
+    // CSV formula neutralization protects spreadsheet exports
+    const formulaSafeCsv = formatAuthorGridCsv(
+      [
+        {
+          bucket: {
+            id: 'bible:Paul',
+            name: '=SUM(1+1)',
+            subtitle: 'Romans',
+            volume: 'Bible',
+            wordCountEstimate: 1000,
+            segments: [],
+          },
+          resolvedFocalWord: 'grace',
+          wordCount: 5,
+          displayWord: 'Grace',
+          perThousandWords: 5,
+          totalRawTokens: 1000,
+          related: [],
+        },
+      ],
+      'Grace'
+    );
+    expect(formulaSafeCsv).toContain("'=SUM(1+1)");
+
+    // WritersComparisonView Compare Two: renders Copy Diff button and prevents self-comparison on stale fallback
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Matthew', abbrev: 'Mat', chapters: [['Jesus Christ grace. '.repeat(260)]] },
+            { name: 'John', abbrev: 'Jhn', chapters: [['Jesus Christ love. '.repeat(260)]] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="jesus"
+          bibleAuthors={{
+            writers: ['Matthew', 'John'],
+            chapters: { Matthew: ['Matthew'], John: ['John'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="diff"
+          minAuthorWords={0}
+          diffAuthorAId="bible:NonExistent"
+          diffAuthorBId="bible:Matthew"
+        />
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(
+      container.querySelector('button[aria-label="Copy author diff as Markdown"]')
+    ).not.toBeNull();
+    expect(
+      (container.querySelector('select[aria-label="Compare Author A"]') as HTMLSelectElement).value
+    ).toBe('bible:Matthew');
+    expect(
+      (container.querySelector('select[aria-label="Compare Author B"]') as HTMLSelectElement).value
+    ).toBe('bible:John');
 
     act(() => {
       root.unmount();
