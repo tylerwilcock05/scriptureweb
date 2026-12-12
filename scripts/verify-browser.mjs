@@ -427,7 +427,12 @@ async function run() {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await page.waitForSelector('g.graph-node');
-    await page.getByRole('button', { name: /^Passages/ }).click();
+    await searchInput.click();
+    await searchInput.fill('lov');
+    await page.locator('#word-search-listbox').waitFor({ state: 'visible' });
+    await page.keyboard.press('Enter');
+    await page.locator('aside:has-text("Forms:")').waitFor({ state: 'visible' });
+    await page.locator('aside button:has-text("Read verses")').click();
     await page.locator('aside button[aria-label="Export matching passages as Markdown"]').waitFor({ state: 'visible' });
 
     // Study Journal: Add standalone reflection note and verify Copy / Export buttons appear

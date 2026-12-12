@@ -217,7 +217,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   selectedPairDisplays,
   triadWord = null,
   triadWordDisplay = null,
-  vocabulary,
+  vocabulary = [],
   evidenceResult,
   bookFilter,
   activeAuthorName = null,
@@ -317,6 +317,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const maxScore = relatedWords.length > 0 ? relatedWords[0].score : 1;
   const { matches, totalCount, bookCounts } = evidenceResult;
+  const selectedWordVariants = useMemo(() => {
+    if (!selectedWord || vocabulary.length === 0) return [];
+    const entry = vocabulary.find((v) => v.word === selectedWord);
+    return (entry?.variants ?? []).filter((v) => v !== selectedWord);
+  }, [selectedWord, vocabulary]);
 
   const savedIds = new Set(journalEntries.map((e) => e.id));
   const currentPairJournalId = selectedPair
@@ -530,6 +535,41 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     )}
                   </div>
                 </div>
+                {selectedWordVariants.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1 border-t border-[#F2ECE2] pt-2">
+                    <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9E9384]">
+                      Forms:
+                    </span>
+                    {selectedWordVariants.slice(0, 6).map((variant) => (
+                      <span
+                        key={variant}
+                        className="rounded-md bg-[#F6F1E7] px-1.5 py-0.5 text-[10px] font-medium text-[#5C5347]"
+                      >
+                        {variant}
+                      </span>
+                    ))}
+                    {selectedWordVariants.length > 6 && (
+                      <span className="text-[10px] font-medium text-[#8E8273]">
+                        +{selectedWordVariants.length - 6} more
+                      </span>
+                    )}
+                  </div>
+                )}
+                {selectedWordFreq > 0 && (
+                  <div className="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedPair) onClearPair();
+                        onChangeTab('passages');
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B45309] hover:underline"
+                    >
+                      Read verses
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="mb-2 flex items-center justify-between">

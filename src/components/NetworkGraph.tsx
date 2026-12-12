@@ -378,8 +378,12 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const tag = activeEl?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable) {
+        return;
+      }
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         keyHandlersRef.current.handleZoomBy(1.25);
@@ -525,6 +529,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       ) : (
         <svg
           ref={svgRef}
+          aria-label="Interactive scripture word proximity network"
+          onClick={() => {
+            if (pinnedCluster !== null) setPinnedCluster(null);
+          }}
           className="h-full w-full cursor-grab active:cursor-grabbing select-none"
           viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
         >

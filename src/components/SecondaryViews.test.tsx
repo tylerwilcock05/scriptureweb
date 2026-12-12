@@ -1380,6 +1380,105 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('button[aria-label="Export matching passages as Markdown"]')
     ).not.toBeNull();
 
+    // InspectorPanel Related: displays grouped surface Forms chips and Read verses shortcut
+    const onChangeTab = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={onChangeTab}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="mercy"
+          selectedWordDisplay="Mercy"
+          selectedWordFreq={42}
+          focalWord="mercy"
+          isFocalWord={true}
+          vocabulary={[
+            {
+              id: 1,
+              word: 'mercy',
+              displayWord: 'Mercy',
+              frequency: 42,
+              variants: ['mercy', 'mercies', 'merciful'],
+            },
+          ]}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('Forms:');
+    expect(container.textContent).toContain('mercies');
+    expect(container.textContent).toContain('merciful');
+    const readVersesBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Read verses')
+    );
+    expect(readVersesBtn).toBeDefined();
+    await act(async () => {
+      readVersesBtn!.click();
+    });
+    expect(onChangeTab).toHaveBeenCalledWith('passages');
+
+    // ControlsSidebar: groups Bible Authors and Book of Mormon Voices into optgroups when both exist
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="bible-bom"
+          customTitle="Custom Text"
+          authorOptions={[
+            {
+              id: 'bible:Paul',
+              name: 'Paul',
+              subtitle: 'Romans',
+              volume: 'Bible',
+              wordCountEstimate: 30000,
+              segments: [],
+            },
+            {
+              id: 'bom:Nephi',
+              name: 'Nephi (Son of Lehi)',
+              subtitle: '1–2 Nephi',
+              volume: 'Book of Mormon',
+              wordCountEstimate: 25000,
+              segments: [],
+            },
+          ]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={BASE_INITIAL_SETTINGS}
+          onUpdateSettings={() => {}}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="grace"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 100, vocabCount: 500, totalTokens: 1000 }}
+        />
+      );
+    });
+    const optgroups = Array.from(
+      container.querySelectorAll('select[aria-label="Filter by Author or Speaker"] optgroup')
+    ).map((g) => g.getAttribute('label'));
+    expect(optgroups).toEqual(['Bible Authors (1)', 'Book of Mormon Voices (1)']);
+
     act(() => {
       root.unmount();
     });

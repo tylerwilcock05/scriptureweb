@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
@@ -110,6 +110,12 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
   const [activeThemeGroupId, setActiveThemeGroupId] = useState<string>(
     THEMATIC_STARTER_GROUPS[0].id
   );
+
+  useEffect(() => {
+    if (scope.startsWith('books:')) {
+      setMultiBooksSelected(parseBooksScope(scope));
+    }
+  }, [scope]);
 
   const toggleMultiBook = (bookName: string) => {
     setMultiBooksSelected((prev) =>
@@ -323,17 +329,28 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                 ))}
               </div>
 
-              <button
-                type="button"
-                disabled={multiBooksSelected.length === 0}
-                onClick={() =>
-                  onChangeScope(`books:${multiBooksSelected.join(',')}` as ScopePreset)
-                }
-                className="mt-2 w-full rounded-lg bg-[#B45309] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#92400E] disabled:opacity-45"
-              >
-                Study {multiBooksSelected.length}{' '}
-                {multiBooksSelected.length === 1 ? 'Book' : 'Books'}
-              </button>
+              <div className="mt-2 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={multiBooksSelected.length === 0}
+                  onClick={() =>
+                    onChangeScope(`books:${multiBooksSelected.join(',')}` as ScopePreset)
+                  }
+                  className="flex-1 rounded-lg bg-[#B45309] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#92400E] disabled:opacity-45"
+                >
+                  Study {multiBooksSelected.length}{' '}
+                  {multiBooksSelected.length === 1 ? 'Book' : 'Books'}
+                </button>
+                {multiBooksSelected.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMultiBooksSelected([])}
+                    className="rounded-lg border border-[#DFD6C7] bg-white px-2 py-1 text-[11px] font-medium text-[#6E655A] transition hover:border-[#B45309] hover:text-[#92400E]"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -354,13 +371,28 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
               }`}
             >
               <option value="">All Authors in Selection ({authorOptions.length})</option>
-              {authorOptions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                  {scope === 'bible-bom' ? ` (${a.volume === 'Bible' ? 'Bible' : 'BoM'})` : ''} —{' '}
-                  {a.wordCountEstimate.toLocaleString()} wds
-                </option>
-              ))}
+              {(() => {
+                const bibleAuthors = authorOptions.filter((a) => a.volume === 'Bible');
+                const bomAuthors = authorOptions.filter((a) => a.volume === 'Book of Mormon');
+                const renderAuthorOpt = (a: AuthorBucket) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} — {a.wordCountEstimate.toLocaleString()} wds
+                  </option>
+                );
+                if (bibleAuthors.length > 0 && bomAuthors.length > 0) {
+                  return (
+                    <>
+                      <optgroup label={`Bible Authors (${bibleAuthors.length})`}>
+                        {bibleAuthors.map(renderAuthorOpt)}
+                      </optgroup>
+                      <optgroup label={`Book of Mormon Voices (${bomAuthors.length})`}>
+                        {bomAuthors.map(renderAuthorOpt)}
+                      </optgroup>
+                    </>
+                  );
+                }
+                return authorOptions.map(renderAuthorOpt);
+              })()}
             </select>
             {viewMode === 'compare' && (
               <p className="mt-1 text-[10px] text-[#8E8273]">
