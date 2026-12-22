@@ -593,6 +593,40 @@ export function findBridgeWords(
   const relA = new Map(getRelatedWords(index, normA, 500, overrides).map((r) => [r.word, r]));
   const relB = new Map(getRelatedWords(index, normB, 500, overrides).map((r) => [r.word, r]));
 
+  // Collect shared-verse counts across all candidate bridge words in a single pass
+  // instead of re-scanning the entire corpus per candidate.
+  const sharedVerseCounts = new Map<number, number>();
+  const candidateIds = new Set<number>();
+  for (const [word] of relA.entries()) {
+    if (word === normB || !relB.has(word)) continue;
+    const idM = index.wordToId.get(word);
+    if (idM !== undefined) candidateIds.add(idM);
+  }
+
+  if (candidateIds.size > 0) {
+    const seenCandidates = new Set<number>();
+    for (let sIdx = 0; sIdx < index.segmentWordIds.length; sIdx++) {
+      const ids = index.segmentWordIds[sIdx];
+      let hasA = false;
+      let hasB = false;
+      for (let i = 0; i < ids.length; i++) {
+        if (ids[i] === idA) hasA = true;
+        else if (ids[i] === idB) hasB = true;
+        if (hasA && hasB) break;
+      }
+      if (!hasA || !hasB) continue;
+
+      seenCandidates.clear();
+      for (let i = 0; i < ids.length; i++) {
+        const wId = ids[i];
+        if (candidateIds.has(wId) && !seenCandidates.has(wId)) {
+          seenCandidates.add(wId);
+          sharedVerseCounts.set(wId, (sharedVerseCounts.get(wId) ?? 0) + 1);
+        }
+      }
+    }
+  }
+
   const bridges: BridgeWordItem[] = [];
   for (const [word, itemA] of relA.entries()) {
     if (word === normB) continue;
@@ -602,22 +636,7 @@ export function findBridgeWords(
     const idM = index.wordToId.get(word);
     if (idM === undefined) continue;
 
-    let sharedVerseCount = 0;
-    for (let sIdx = 0; sIdx < index.segmentWordIds.length; sIdx++) {
-      const ids = index.segmentWordIds[sIdx];
-      let hasA = false;
-      let hasM = false;
-      let hasB = false;
-      for (let i = 0; i < ids.length; i++) {
-        if (ids[i] === idA) hasA = true;
-        else if (ids[i] === idM) hasM = true;
-        else if (ids[i] === idB) hasB = true;
-        if (hasA && hasM && hasB) {
-          sharedVerseCount += 1;
-          break;
-        }
-      }
-    }
+    const sharedVerseCount = sharedVerseCounts.get(idM) ?? 0;
 
     const bridgeScore = Math.sqrt(itemA.score * itemB.score);
     bridges.push({

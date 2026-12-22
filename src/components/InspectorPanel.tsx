@@ -247,6 +247,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [newNoteTitle, setNewNoteTitle] = useState('');
   const [newNoteBody, setNewNoteBody] = useState('');
   const targetVerseRef = useRef<HTMLParagraphElement>(null);
+  const chapterScrollRef = useRef<HTMLDivElement>(null);
   const [readingChapter, setReadingChapter] = useState<{
     bookName: string;
     chapter: number;
@@ -308,10 +309,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   }, [isReadingChapterOpen]);
 
   useEffect(() => {
-    if (!readingChapter?.startVerse) return;
-    const el = targetVerseRef.current;
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!readingChapter) return;
+    if (readingChapter.startVerse) {
+      const el = targetVerseRef.current;
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } else if (chapterScrollRef.current) {
+      chapterScrollRef.current.scrollTop = 0;
     }
   }, [readingChapter?.bookName, readingChapter?.chapter, readingChapter?.startVerse]);
 
@@ -1400,7 +1405,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </button>
               </div>
             </div>
-            <div className="flex-1 space-y-1.5 overflow-y-auto px-5 py-4">
+            <div ref={chapterScrollRef} className="flex-1 space-y-1.5 overflow-y-auto px-5 py-4">
               {getChapterVerses(
                 allBooks,
                 readingChapter.bookName,

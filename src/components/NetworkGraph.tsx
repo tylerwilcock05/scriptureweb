@@ -97,12 +97,17 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     setPinnedCluster(null);
   }, [graphData, viewMode]);
 
-  // Live simulation state for smooth React rendering
-  const [simNodes, setSimNodes] = useState<SimNode[]>([]);
-  const [simLinks, setSimLinks] = useState<SimLink[]>([]);
-  const [simGeneration, setSimGeneration] = useState(0);
+  // Live simulation state for smooth React rendering (single batched state prevents double renders)
+  const [simState, setSimState] = useState<{
+    nodes: SimNode[];
+    links: SimLink[];
+    generation: number;
+  }>({ nodes: [], links: [], generation: 0 });
+  const simNodes = simState.nodes;
+  const simLinks = simState.links;
+  const simGeneration = simState.generation;
 
-  // Observe container resize
+  // Observe container resize (ignore sub-4px layout jitter so graph doesn't restart unnecessarily)
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -110,7 +115,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const updateSize = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 100 && rect.height > 100) {
-        setDimensions({ width: rect.width, height: rect.height });
+        setDimensions((prev) =>
+          Math.abs(prev.width - rect.width) < 4 && Math.abs(prev.height - rect.height) < 4
+            ? prev
+            : { width: rect.width, height: rect.height }
+        );
       }
     };
     updateSize();
@@ -170,8 +179,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const cy = dimensions.height / 2;
 
     if (graphData.nodes.length === 0) {
-      setSimNodes([]);
-      setSimLinks([]);
+      setSimState((prev) => ({ nodes: [], links: [], generation: prev.generation }));
       return;
     }
 
@@ -247,13 +255,18 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
     // Pre-warm slightly so the user immediately sees a clean spread
     sim.tick(45);
-    setSimNodes([...nodesCopy]);
-    setSimLinks([...linksCopy]);
-    setSimGeneration((g) => g + 1);
+    setSimState((prev) => ({
+      nodes: [...nodesCopy],
+      links: [...linksCopy],
+      generation: prev.generation + 1,
+    }));
 
     sim.on('tick', () => {
-      setSimNodes([...nodesCopy]);
-      setSimLinks([...linksCopy]);
+      setSimState((prev) => ({
+        nodes: [...nodesCopy],
+        links: [...linksCopy],
+        generation: prev.generation,
+      }));
     });
 
     if (isPaused) {
@@ -262,15 +275,17 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
 
     simulationRef.current = sim;
 
-    // Reset zoom smoothly when switching focal word or mode
-    if (svgRef.current && zoomBehaviorRef.current) {
-      select(svgRef.current).call(zoomBehaviorRef.current.transform, zoomIdentity);
-    }
-
     return () => {
       sim.stop();
     };
   }, [graphData, viewMode, dimensions.width, dimensions.height, radiusByWord]);
+
+  // Reset zoom smoothly only when switching focal word, corpus, or graph view mode (not on resize)
+  useEffect(() => {
+    if (svgRef.current && zoomBehaviorRef.current) {
+      select(svgRef.current).call(zoomBehaviorRef.current.transform, zoomIdentity);
+    }
+  }, [graphData, viewMode]);
 
   // Pause / resume simulation
   useEffect(() => {
@@ -311,7 +326,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         if (!d) return;
         d.fx = event.x;
         d.fy = event.y;
-        setSimNodes((prev) => [...prev]);
+        setSimState((prev) => ({ ...prev, nodes: [...prev.nodes] }));
       })
       .on('end', (event, d) => {
         if (!d) return;

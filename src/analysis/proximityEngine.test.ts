@@ -331,14 +331,16 @@ describe('proximityEngine on synthetic text', () => {
 
   it('discovers bridge words connecting two concepts', () => {
     const segments = parseCustomTextToSegments(
-      'Grace and faith bring peace.\n\nFaith abounds with peace and love.\n\nGrace and faith abide.',
+      'Grace and faith, yea faith, bring peace.\n\nMercy abounds with peace.\n\nGrace and mercy abide.',
       'Bridge'
     );
     const index = buildProximityIndex(segments, defaultSettings);
     const bridges = findBridgeWords(index, 'grace', 'peace', 5);
-    expect(bridges.length).toBeGreaterThan(0);
-    expect(bridges[0].word).toBe('faith');
-    expect(bridges[0].sharedVerseCount).toBe(1);
+    expect(bridges.length).toBe(2);
+    const faith = bridges.find((b) => b.word === 'faith');
+    const mercy = bridges.find((b) => b.word === 'mercy');
+    expect(faith?.sharedVerseCount).toBe(1);
+    expect(mercy?.sharedVerseCount).toBe(0);
   });
 });
 
