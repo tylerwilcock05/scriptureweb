@@ -1577,6 +1577,101 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('button[aria-label="Copy comparison as Markdown"]')
     ).not.toBeNull();
 
+    // Unfiltered empty author grid reveals recovery button to include short texts
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Matthew', abbrev: 'Mat', chapters: [['Jesus Christ grace. '.repeat(260)]] },
+            { name: 'Jude', abbrev: 'Jud', chapters: [['Contend earnestly for faith.']] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="contend"
+          bibleAuthors={{
+            writers: ['Matthew', 'Jude'],
+            chapters: { Matthew: ['Matthew'], Jude: ['Jude'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+        />
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const includeShortBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Include all text lengths')
+    );
+    expect(includeShortBtn).toBeDefined();
+    await act(async () => {
+      includeShortBtn!.click();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(container.textContent).toContain('Jude');
+
+    // Study Journal shows date label and filter-scoped Copy (1) / Export (1) .md counts
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:Romans:5:1',
+              kind: 'verse',
+              reference: 'Romans 5:1',
+              text: 'Peace with God.',
+              note: 'Justification',
+              createdAt: '2026-12-22T12:00:00.000Z',
+            },
+            {
+              id: 'note:2',
+              kind: 'note',
+              reference: 'Alma 32 Study',
+              note: 'Seed of faith',
+              createdAt: '2026-12-22T12:00:00.000Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const journalFilter = container.querySelector(
+      'input[aria-label="Filter study journal entries"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        journalFilter,
+        'Romans'
+      );
+      journalFilter.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('Copy (1)');
+    expect(container.textContent).toContain('Export (1) .md');
+    expect(container.textContent).toContain('Dec 22');
+
     act(() => {
       root.unmount();
     });

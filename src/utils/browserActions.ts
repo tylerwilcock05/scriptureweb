@@ -1,3 +1,8 @@
+function scheduleRevokeObjectUrl(url: string): void {
+  // Delay revocation slightly so Safari/WebKit finishes reading the Blob URL after click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** Trigger a client-side file download from a text or XML payload. */
 export function downloadTextFile(filename: string, content: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
@@ -6,7 +11,7 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  scheduleRevokeObjectUrl(url);
 }
 
 /** Sanitize a dynamic title or word for use inside a downloaded filename. */
@@ -142,7 +147,7 @@ export function exportSvgDiagram(
           link.href = pngUrl;
           link.download = `${filenameBase}.png`;
           link.click();
-          URL.revokeObjectURL(pngUrl);
+          scheduleRevokeObjectUrl(pngUrl);
         }, 'image/png');
       }
     } finally {

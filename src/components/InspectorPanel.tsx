@@ -96,6 +96,13 @@ export function formatPassagesMarkdown(heading: string, matches: EvidenceMatch[]
   return lines.join('\n');
 }
 
+/** Format ISO timestamp into a compact localized date label (e.g., "Dec 22"). */
+function formatEntryDate(iso: string): string {
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) return '';
+  return new Date(time).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
 function highlightClassForRole(role: 'a' | 'b' | 'c'): string {
   if (role === 'a') return 'rounded bg-[#FDE68A] px-1 py-0.2 font-semibold text-[#78350F]';
   if (role === 'c') return 'rounded bg-[#DCFCE7] px-1 py-0.2 font-semibold text-[#166534]';
@@ -360,12 +367,28 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         : `${selectedPairDisplays[0]} ↔ ${selectedPairDisplays[1]}`
       : selectedWordDisplay ?? selectedWord ?? 'Passages';
 
+  const normalizedJournalQuery = journalQuery.trim().toLowerCase();
+  const visibleJournalEntries = normalizedJournalQuery
+    ? journalEntries.filter(
+        (entry) =>
+          entry.reference.toLowerCase().includes(normalizedJournalQuery) ||
+          (entry.text?.toLowerCase().includes(normalizedJournalQuery) ?? false) ||
+          entry.note.toLowerCase().includes(normalizedJournalQuery)
+      )
+    : journalEntries;
+
+  const journalExportTargets = normalizedJournalQuery ? visibleJournalEntries : journalEntries;
+
   const handleExportMarkdown = () => {
-    const markdown = formatJournalMarkdown(journalEntries);
+    if (journalExportTargets.length === 0) return;
+    const markdown = formatJournalMarkdown(journalExportTargets);
     downloadTextFile('scripture-study-notes.md', markdown, 'text/markdown;charset=utf-8');
   };
 
-  const handleCopyJournal = () => copyWithFeedback('journal:all', formatJournalMarkdown(journalEntries));
+  const handleCopyJournal = () => {
+    if (journalExportTargets.length === 0) return;
+    return copyWithFeedback('journal:all', formatJournalMarkdown(journalExportTargets));
+  };
 
   const handleExportPassagesMarkdown = () => {
     if (matches.length === 0) return;
@@ -393,16 +416,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const handleCopyVerse = (key: string, reference: string, text: string) =>
     copyWithFeedback(key, `"${text}" — ${reference}`);
-
-  const normalizedJournalQuery = journalQuery.trim().toLowerCase();
-  const visibleJournalEntries = normalizedJournalQuery
-    ? journalEntries.filter(
-        (entry) =>
-          entry.reference.toLowerCase().includes(normalizedJournalQuery) ||
-          (entry.text?.toLowerCase().includes(normalizedJournalQuery) ?? false) ||
-          entry.note.toLowerCase().includes(normalizedJournalQuery)
-      )
-    : journalEntries;
 
   const maxBookCount = Math.max(1, ...Object.values(bookCounts));
 
@@ -1180,8 +1193,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <>
                     <button
                       type="button"
+                      disabled={journalExportTargets.length === 0}
                       onClick={() => void handleCopyJournal()}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       {copiedKey === 'journal:all' ? (
                         <>
@@ -1191,17 +1205,20 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       ) : (
                         <>
                           <Copy className="h-3.5 w-3.5" />
-                          Copy
+                          {normalizedJournalQuery ? `Copy (${journalExportTargets.length})` : 'Copy'}
                         </>
                       )}
                     </button>
                     <button
                       type="button"
+                      disabled={journalExportTargets.length === 0}
                       onClick={handleExportMarkdown}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Export .md
+                      {normalizedJournalQuery
+                        ? `Export (${journalExportTargets.length}) .md`
+                        : 'Export .md'}
                     </button>
                   </>
                 )}
@@ -1306,6 +1323,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         {entry.kind === 'note' && (
                           <span className="shrink-0 rounded-full bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-semibold text-[#92400E]">
                             Note
+                          </span>
+                        )}
+                        {formatEntryDate(entry.createdAt) && (
+                          <span className="shrink-0 text-[10px] font-medium text-[#A49888]">
+                            · {formatEntryDate(entry.createdAt)}
                           </span>
                         )}
                       </div>

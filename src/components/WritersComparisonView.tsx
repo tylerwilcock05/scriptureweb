@@ -1114,48 +1114,63 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
           <div className="rounded-2xl border border-[#E6DEC8] bg-white p-8 text-center text-sm text-[#6E655A]">
             {isComparing ? (
               'Analyzing authors across scripture…'
-            ) : normalizedAuthorSearch ? (
+            ) : (
               <div className="space-y-3">
                 <p>
-                  No visible authors match &ldquo;{authorSearch.trim()}&rdquo;
-                  {hiddenMatchedZeroCount > 0
-                    ? ` (${hiddenMatchedZeroCount} matched author${hiddenMatchedZeroCount === 1 ? '' : 's'} have 0 mentions of “${primaryDisplayWord}”)`
-                    : ''}
-                  {hiddenMatchedSmallBuckets.length > 0
-                    ? ` (${hiddenMatchedSmallBuckets.length} under ${minAuthorWords.toLocaleString()} words)`
-                    : ''}
-                  .
+                  {normalizedAuthorSearch
+                    ? `No visible authors match “${authorSearch.trim()}”${
+                        hiddenMatchedZeroCount > 0
+                          ? ` (${hiddenMatchedZeroCount} matched author${hiddenMatchedZeroCount === 1 ? '' : 's'} have 0 mentions of “${primaryDisplayWord}”)`
+                          : ''
+                      }${
+                        hiddenMatchedSmallBuckets.length > 0
+                          ? ` (${hiddenMatchedSmallBuckets.length} under ${minAuthorWords.toLocaleString()} words)`
+                          : ''
+                      }.`
+                    : `“${primaryDisplayWord}” does not appear in any of the authors shown under current filters.`}
                 </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {hiddenMatchedZeroCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setHideEmptyAuthors(false)}
-                      className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
-                    >
-                      Show 0-match authors
-                    </button>
-                  )}
-                  {hiddenMatchedSmallBuckets.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setMinAuthorWords(0)}
-                      className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
-                    >
-                      Include all text lengths
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setAuthorSearch('')}
-                    className="rounded-lg border border-[#DFD6C7] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4238] hover:border-[#B45309]"
-                  >
-                    Clear search
-                  </button>
-                </div>
+                {(() => {
+                  const canShowZero =
+                    compareMode === 'grid' &&
+                    hideEmptyAuthors &&
+                    (normalizedAuthorSearch ? hiddenMatchedZeroCount > 0 : authorCards.length > 0);
+                  const canIncludeSmall = normalizedAuthorSearch
+                    ? hiddenMatchedSmallBuckets.length > 0
+                    : excludedSmallCount > 0;
+                  if (!canShowZero && !canIncludeSmall && !normalizedAuthorSearch) return null;
+                  return (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {canShowZero && (
+                        <button
+                          type="button"
+                          onClick={() => setHideEmptyAuthors(false)}
+                          className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                        >
+                          Show 0-match authors
+                        </button>
+                      )}
+                      {canIncludeSmall && (
+                        <button
+                          type="button"
+                          onClick={() => setMinAuthorWords(0)}
+                          className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                        >
+                          Include all text lengths
+                        </button>
+                      )}
+                      {normalizedAuthorSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setAuthorSearch('')}
+                          className="rounded-lg border border-[#DFD6C7] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4238] hover:border-[#B45309]"
+                        >
+                          Clear search
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
-            ) : (
-              `“${primaryDisplayWord}” does not appear in any of the authors shown under current filters.`
             )}
           </div>
         ) : (
