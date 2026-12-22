@@ -248,6 +248,18 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(res!.cards[1].related.map((r) => r.word)).toContain('love');
     expect(res!.diffContext?.bucketIdA).toBe('author-a');
     expect(res!.diffContext?.fullRelatedB.map((r) => r.word)).toContain('work');
+
+    // Swapping diffPair reuses cached per-author cards while updating diffContext
+    const swappedRes = state.handleMessage({
+      type: 'QUERY',
+      requestId: 2,
+      settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+      focalWord: 'faith',
+      diffPair: ['author-b', 'author-a'],
+    });
+    expect(swappedRes!.cards).toBe(res!.cards);
+    expect(swappedRes!.diffContext?.bucketIdA).toBe('author-b');
+    expect(swappedRes!.diffContext?.bucketIdB).toBe('author-a');
   });
 
   it('loads NT and Bible authors cleanly via useScriptureData hook', async () => {
@@ -1328,6 +1340,48 @@ describe('Secondary components, worker comparison, and data hook', () => {
       );
     });
     expect(onChangeBridgePair).toHaveBeenLastCalledWith('grant', 'grace');
+
+    // BridgeWordsView exposes Copy bridge words as Markdown alongside Export .md when bridges exist
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 1, word: 'grace', displayWord: 'Grace', frequency: 120 },
+            { id: 2, word: 'peace', displayWord: 'Peace', frequency: 90 },
+          ]}
+          bridges={[
+            {
+              word: 'faith',
+              displayWord: 'Faith',
+              frequency: 110,
+              scoreToA: 12,
+              scoreToB: 10,
+              bridgeScore: 10.9,
+              countWithA: 8,
+              countWithB: 7,
+              avgDistToA: 2.1,
+              avgDistToB: 2.4,
+              sharedVerseCount: 2,
+            },
+          ]}
+          wordA="grace"
+          wordB="peace"
+          displayA="Grace"
+          displayB="Peace"
+          hasA={true}
+          hasB={true}
+          onChangePair={() => {}}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    expect(
+      container.querySelector('button[aria-label="Copy bridge words as Markdown"]')
+    ).not.toBeNull();
+    expect(
+      container.querySelector('svg[aria-label="Bridge concepts diagram connecting Grace and Peace"]')
+    ).not.toBeNull();
 
     // InspectorPanel Passages: shows Copy & Export .md buttons when matches exist
     await act(async () => {

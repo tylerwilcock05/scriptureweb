@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
+  Check,
   Compass,
+  Copy,
   Download,
   GitMerge,
   ImageDown,
@@ -11,7 +13,12 @@ import {
 } from 'lucide-react';
 import { normalizeToken } from '../analysis/proximityEngine';
 import { rankVocabularySuggestions } from '../analysis/vocabSearch';
-import { downloadTextFile, exportSvgDiagram, slugifyFilename } from '../utils/browserActions';
+import {
+  copyTextToClipboard,
+  downloadTextFile,
+  exportSvgDiagram,
+  slugifyFilename,
+} from '../utils/browserActions';
 import type { BridgeWordItem, ScopePreset, WordEntry } from '../types/corpus';
 
 interface BridgeWordsViewProps {
@@ -115,6 +122,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
   const [openField, setOpenField] = useState<'a' | 'b' | null>(null);
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
   const [hoveredBridge, setHoveredBridge] = useState<string | null>(null);
+  const [copiedBridgeMd, setCopiedBridgeMd] = useState(false);
 
   useEffect(() => {
     setInputA(wordA);
@@ -149,6 +157,15 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
       md,
       'text/markdown;charset=utf-8'
     );
+  };
+
+  const handleCopyMarkdown = async () => {
+    if (bridges.length === 0) return;
+    const ok = await copyTextToClipboard(formatBridgeMarkdown(displayA, displayB, bridges));
+    if (ok) {
+      setCopiedBridgeMd(true);
+      setTimeout(() => setCopiedBridgeMd(false), 1500);
+    }
   };
 
   const svgWidth = 820;
@@ -483,14 +500,35 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                 </>
               )}
               {bridges.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleExportMarkdown}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export .md
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyMarkdown()}
+                    title="Copy bridge words as Markdown"
+                    aria-label="Copy bridge words as Markdown"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                  >
+                    {copiedBridgeMd ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportMarkdown}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export .md
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -534,6 +572,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
             </div>
             <svg
               ref={svgRef}
+              aria-label={`Bridge concepts diagram connecting ${displayA} and ${displayB}`}
               viewBox={`0 0 ${svgWidth} ${svgHeight}`}
               className="h-auto w-full select-none"
             >

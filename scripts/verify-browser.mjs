@@ -311,6 +311,7 @@ async function run() {
     await page.getByRole('button', { name: 'Bridge Words' }).click();
     await page.locator('main:has-text("Proximity Bridge Flow")').waitFor({ state: 'visible' });
     await page.locator('main button:has-text("Export .md")').waitFor({ state: 'visible' });
+    await page.locator('main button[aria-label="Copy bridge words as Markdown"]').waitFor({ state: 'visible' });
     await page.locator('main button[aria-label="Download diagram as SVG"]').waitFor({ state: 'visible' });
     await page.locator('input[aria-label="First bridge word"]').click();
     await page.locator('input[aria-label="First bridge word"]').fill('rist');

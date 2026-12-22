@@ -15,7 +15,12 @@ async function fetchJsonWithCache<T>(url: string, optional = false): Promise<T |
       const cache = await caches.open(DATA_CACHE_NAME);
       const cached = await cache.match(url);
       if (cached && cached.ok) {
-        return (await cached.json()) as T;
+        try {
+          return (await cached.json()) as T;
+        } catch {
+          // Purge corrupt cache entry before falling back to network fetch
+          await cache.delete(url).catch(() => {});
+        }
       }
       const res = await fetch(url);
       if (!res.ok) {

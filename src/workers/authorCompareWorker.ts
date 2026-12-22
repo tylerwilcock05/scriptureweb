@@ -53,9 +53,11 @@ export function createAuthorCompareWorkerState() {
   let bucketsVersion = 0;
   let lastTokenKey = '';
   let lastMatrixKey = '';
+  let lastCardsKey = '';
 
   let tokenizedEntries: Array<{ id: string; tokenized: TokenizedCorpus }> = [];
   let indexEntries: Array<{ id: string; index: ProximityIndex }> = [];
+  let cachedCards: AuthorCardStats[] = [];
 
   function buildTokenKey(ver: number, s: AnalysisSettings): string {
     return JSON.stringify([
@@ -104,36 +106,42 @@ export function createAuthorCompareWorkerState() {
       }));
     }
 
-    const segmentCounts = new Map(buckets.map((b) => [b.id, b.segments.length]));
+    const cardsKey = `${matrixKey}:${focalWord}:${settings.minWordFreq}:${settings.scoringMethod}`;
+    if (cardsKey !== lastCardsKey) {
+      const segmentCounts = new Map(buckets.map((b) => [b.id, b.segments.length]));
 
-    const cards: AuthorCardStats[] = indexEntries.map(({ id, index }) => {
-      const resolvedFocal = resolveQueryWord(index, focalWord);
-      const wordId = index.wordToId.get(resolvedFocal);
-      const wordEntry = wordId !== undefined ? index.vocabulary[wordId] : undefined;
-      const wordCount = wordEntry?.frequency ?? 0;
-      const displayWord = wordEntry?.displayWord ?? focalWord;
-      const perThousandWords =
-        index.totalRawTokens > 0 ? (wordCount / index.totalRawTokens) * 1000 : 0;
+      cachedCards = indexEntries.map(({ id, index }) => {
+        const resolvedFocal = resolveQueryWord(index, focalWord);
+        const wordId = index.wordToId.get(resolvedFocal);
+        const wordEntry = wordId !== undefined ? index.vocabulary[wordId] : undefined;
+        const wordCount = wordEntry?.frequency ?? 0;
+        const displayWord = wordEntry?.displayWord ?? focalWord;
+        const perThousandWords =
+          index.totalRawTokens > 0 ? (wordCount / index.totalRawTokens) * 1000 : 0;
 
-      const segCount = segmentCounts.get(id) ?? 0;
-      const perAuthorMinFreq = segCount < 260 ? 1 : Math.min(settings.minWordFreq, 2);
-      const related = wordEntry
-        ? getRelatedWords(index, resolvedFocal, 15, {
-            minWordFreq: perAuthorMinFreq,
-            scoringMethod: settings.scoringMethod,
-          })
-        : [];
+        const segCount = segmentCounts.get(id) ?? 0;
+        const perAuthorMinFreq = segCount < 260 ? 1 : Math.min(settings.minWordFreq, 2);
+        const related = wordEntry
+          ? getRelatedWords(index, resolvedFocal, 15, {
+              minWordFreq: perAuthorMinFreq,
+              scoringMethod: settings.scoringMethod,
+            })
+          : [];
 
-      return {
-        bucketId: id,
-        resolvedFocalWord: resolvedFocal,
-        wordCount,
-        displayWord,
-        perThousandWords,
-        totalRawTokens: index.totalRawTokens,
-        related,
-      };
-    });
+        return {
+          bucketId: id,
+          resolvedFocalWord: resolvedFocal,
+          wordCount,
+          displayWord,
+          perThousandWords,
+          totalRawTokens: index.totalRawTokens,
+          related,
+        };
+      });
+      lastCardsKey = cardsKey;
+    }
+
+    const cards = cachedCards;
 
     let diffContext: AuthorDiffFullContext | null = null;
     if (msg.diffPair) {
