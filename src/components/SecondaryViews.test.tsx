@@ -1547,6 +1547,36 @@ describe('Secondary components, worker comparison, and data hook', () => {
       (container.querySelector('select[aria-label="Compare Author B"]') as HTMLSelectElement).value
     ).toBe('bible:John');
 
+    // WritersComparisonView All Authors grid exposes Copy comparison as Markdown button
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Matthew', abbrev: 'Mat', chapters: [['Jesus Christ grace. '.repeat(260)]] },
+            { name: 'John', abbrev: 'Jhn', chapters: [['Jesus Christ love. '.repeat(260)]] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="jesus"
+          bibleAuthors={{
+            writers: ['Matthew', 'John'],
+            chapters: { Matthew: ['Matthew'], John: ['John'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+          minAuthorWords={0}
+        />
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(
+      container.querySelector('button[aria-label="Copy comparison as Markdown"]')
+    ).not.toBeNull();
+
     act(() => {
       root.unmount();
     });

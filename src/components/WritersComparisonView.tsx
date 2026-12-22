@@ -367,9 +367,11 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
     const a = activeBuckets.some((b) => b.id === diffAuthorAId)
       ? diffAuthorAId
       : activeBuckets[0].id;
-    const b = activeBuckets.some((x) => x.id === diffAuthorBId)
-      ? diffAuthorBId
-      : activeBuckets[1].id;
+    const exactB = activeBuckets.find((x) => x.id === diffAuthorBId);
+    const b =
+      exactB && exactB.id !== a
+        ? exactB.id
+        : activeBuckets.find((x) => x.id !== a)?.id ?? activeBuckets[1].id;
     return [a, b];
   }, [compareMode, activeBuckets, diffAuthorAId, diffAuthorBId]);
 
@@ -467,7 +469,15 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   const primaryDisplayWord =
     authorCards.find((c) => c.wordCount > 0)?.displayWord ?? focalWord;
 
-  const [copiedDiff, setCopiedDiff] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<'grid' | 'diff' | null>(null);
+
+  const copyMarkdownWithFeedback = async (mode: 'grid' | 'diff', markdown: string) => {
+    const ok = await copyTextToClipboard(markdown);
+    if (ok) {
+      setCopiedMode(mode);
+      setTimeout(() => setCopiedMode((cur) => (cur === mode ? null : cur)), 1500);
+    }
+  };
 
   const diffResult = useMemo(() => {
     const cardA = authorCards.find((c) => c.bucket.id === diffAuthorAId) ?? authorCards[0];
@@ -499,13 +509,17 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
     );
   };
 
-  const handleCopyDiffMarkdown = async () => {
+  const handleCopyDiffMarkdown = () => {
     if (!diffResult) return;
-    const ok = await copyTextToClipboard(formatAuthorDiffMarkdown(diffResult, primaryDisplayWord));
-    if (ok) {
-      setCopiedDiff(true);
-      setTimeout(() => setCopiedDiff(false), 1500);
-    }
+    return copyMarkdownWithFeedback('diff', formatAuthorDiffMarkdown(diffResult, primaryDisplayWord));
+  };
+
+  const handleCopyGridMarkdown = () => {
+    if (visibleCards.length === 0) return;
+    return copyMarkdownWithFeedback(
+      'grid',
+      formatAuthorGridMarkdown(visibleCards, primaryDisplayWord, title)
+    );
   };
 
   const renderCompareAuthorOptions = (buckets: AuthorBucket[]) => {
@@ -804,6 +818,25 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        onClick={() => void handleCopyGridMarkdown()}
+                        title="Copy comparison as Markdown"
+                        aria-label="Copy comparison as Markdown"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-white px-2 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                      >
+                        {copiedMode === 'grid' ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#15803D]" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
                         onClick={handleExportGridMarkdown}
                         title="Export comparison as Markdown"
                         className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-white px-2 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
@@ -872,7 +905,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       aria-label="Copy author diff as Markdown"
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-3 py-2 text-xs font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
                     >
-                      {copiedDiff ? (
+                      {copiedMode === 'diff' ? (
                         <>
                           <Check className="h-3.5 w-3.5 text-[#15803D]" />
                           Copied

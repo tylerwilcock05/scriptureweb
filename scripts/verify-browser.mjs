@@ -279,6 +279,7 @@ async function run() {
     assert.ok(page.url().includes('view=compare'), `Expected view=compare in URL after reload, got ${page.url()}`);
     await page.locator('main h3:has-text("Matthew")').waitFor({ state: 'visible' });
     await page.locator('main h3:has-text("Paul")').waitFor({ state: 'visible' });
+    await page.locator('main button[aria-label="Copy comparison as Markdown"]').waitFor({ state: 'visible' });
 
     await page.getByRole('button', { name: 'By Section' }).click();
     await page.locator('main h3:has-text("Pauline Epistles")').waitFor({ state: 'visible' });

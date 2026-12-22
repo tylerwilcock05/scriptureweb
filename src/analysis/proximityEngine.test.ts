@@ -26,6 +26,7 @@ import {
   scopeRequiresVolumes,
 } from './corpusLoader';
 import { resolveCanonicalWord } from './lemmatizer';
+import { rankVocabularySuggestions } from './vocabSearch';
 import { formatJournalMarkdown } from '../hooks/useStudyJournal';
 import { formatPassagesMarkdown } from '../components/InspectorPanel';
 import { computeAuthorDiff } from '../components/WritersComparisonView';
@@ -777,5 +778,20 @@ describe('UI and worker helpers', () => {
     expect(getInflectEntry('cry')?.frequency).toBe(2);
     expect(kjvInflectIdx.wordToId.has('twentieth')).toBe(true);
     expect(kjvInflectIdx.wordToId.has('priest')).toBe(true);
+
+    // rankVocabularySuggestions prioritizes exact word and exact variant over higher-frequency prefix matches
+    const vocabSample = [
+      { id: 1, word: 'kingdom', displayWord: 'Kingdom', frequency: 800 },
+      { id: 2, word: 'king', displayWord: 'King', frequency: 200 },
+      { id: 3, word: 'love', displayWord: 'Love', frequency: 300, variants: ['charity', 'loveth'] },
+      { id: 4, word: 'charityless', displayWord: 'Charityless', frequency: 400 },
+    ];
+    expect(rankVocabularySuggestions(vocabSample, 'king', 4).map((s) => s.item.word)).toEqual([
+      'king',
+      'kingdom',
+    ]);
+    const charityMatches = rankVocabularySuggestions(vocabSample, 'charity', 4);
+    expect(charityMatches[0].item.word).toBe('love');
+    expect(charityMatches[0].matchedVariant).toBe('charity');
   });
 });

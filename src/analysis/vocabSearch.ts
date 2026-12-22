@@ -22,19 +22,29 @@ export function rankVocabularySuggestions(
 
   const matches: Array<VocabSuggestion & { rank: number }> = [];
   for (const item of vocabulary) {
+    if (item.word === q) {
+      matches.push({ item, rank: 4 });
+      continue;
+    }
+
+    const exactVariant = item.variants?.find((vr) => vr === q);
+    if (exactVariant) {
+      matches.push({ item, matchedVariant: exactVariant, rank: 3.5 });
+      continue;
+    }
+
     if (item.word.startsWith(q)) {
       matches.push({ item, rank: 3 });
     } else if (item.word.includes(q)) {
-      matches.push({ item, rank: 2 });
+      matches.push({ item, rank: 1.5 });
     } else if (item.variants) {
-      const directVr =
-        item.variants.find((vr) => vr.startsWith(q)) ??
-        item.variants.find((vr) => vr.includes(q));
+      const prefixVr = item.variants.find((vr) => vr.startsWith(q));
+      const directVr = prefixVr ?? item.variants.find((vr) => vr.includes(q));
       if (directVr) {
         matches.push({
           item,
           matchedVariant: directVr,
-          rank: directVr.startsWith(q) ? 1.5 : 1,
+          rank: prefixVr ? 2 : 1,
         });
       }
     }
