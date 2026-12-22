@@ -191,6 +191,7 @@ export function createProximityWorkerState() {
       const aKey = JSON.stringify([
         authorSegments.length,
         authorSegments[0]?.id,
+        authorSegments[authorSegments.length - 1]?.id,
         settings.windowSize,
         settings.respectBoundaries,
         settings.excludeStopwords,
@@ -199,6 +200,7 @@ export function createProximityWorkerState() {
         settings.groupWordForms,
         settings.groupKjvConcepts,
         settings.groupKeyPhrases,
+        settings.minWordLength,
         settings.customStopwords,
       ]);
       if (!authorIndex || aKey !== lastAuthorKey) {

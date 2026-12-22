@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, FileUp, Sparkles, X } from 'lucide-react';
+import { parseCustomTextToSegments } from '../analysis/corpusLoader';
 import {
   loadCustomLibrary,
   removeCustomDocument,
@@ -61,6 +62,11 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
+  const sectionCount = useMemo(
+    () => (isOpen ? parseCustomTextToSegments(text, title || 'Custom Text').length : 0),
+    [isOpen, text, title]
+  );
+
   if (!isOpen) return null;
 
   const handleFileUpload = async (file: File) => {
@@ -87,9 +93,6 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
 
   const trimmedText = text.trim();
   const wordCount = trimmedText ? trimmedText.split(/\s+/).length : 0;
-  const sectionCount = trimmedText
-    ? Math.max(1, trimmedText.split(/\n\s*\n/).filter((part) => part.trim()).length)
-    : 0;
 
   const handleDropFile = (e: React.DragEvent) => {
     e.preventDefault();

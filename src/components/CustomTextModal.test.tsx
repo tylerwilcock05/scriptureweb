@@ -70,6 +70,7 @@ describe('CustomTextModal', () => {
     const textArea = container.querySelector('textarea') as HTMLTextAreaElement;
     expect(titleInput.value).toBe('1 Corinthians 13 (Charity)');
     expect(textArea.value).toContain('Charity suffereth long');
+    expect(container.textContent).toContain('10 sections');
 
     await act(async () => {
       submitBtn.click();

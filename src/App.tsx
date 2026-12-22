@@ -672,7 +672,7 @@ export function App() {
         </div>
 
         {/* Center: Search Word Bar */}
-        <div className="relative min-w-[140px] max-w-sm flex-1">
+        <div className="relative min-w-[100px] max-w-sm flex-1">
           <form onSubmit={handleSearchSubmit} className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#9E9384]" />
             <input
@@ -840,7 +840,7 @@ export function App() {
             onClick={handleShareLink}
             title="Copy shareable study link"
             aria-label="Copy shareable study link"
-            className="hidden items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E] sm:inline-flex"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white p-1.5 text-xs font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E] sm:px-2.5 sm:py-1.5"
           >
             {copiedLink ? (
               <Check className="h-3.5 w-3.5 text-[#2E7D6B]" />

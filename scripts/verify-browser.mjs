@@ -396,7 +396,7 @@ async function run() {
     await page.locator('header button[aria-label="Custom Text"]').click();
     await page.locator('[role="dialog"]').waitFor({ state: 'visible' });
     await page.locator('[role="dialog"] button:has-text("Load Sample")').click();
-    await page.locator('[role="dialog"] :text-matches("^[1-9][0-9]* words · [1-9][0-9]* section")').waitFor({ state: 'visible' });
+    await page.locator('[role="dialog"]:has-text("10 sections")').waitFor({ state: 'visible' });
     await page.locator('[role="dialog"] button:has-text("Analyze Text")').click();
     await page.locator('header:has-text("Custom Text · 1 Corinthians 13 (Charity)")').waitFor({ state: 'visible' });
     const titleAfterCustom = await page.title();
@@ -457,6 +457,7 @@ async function run() {
 
     await mobilePage.goto(URL, { waitUntil: 'networkidle' });
     await mobilePage.waitForSelector('g.graph-node');
+    await mobilePage.locator('header button[aria-label="Copy shareable study link"]').waitFor({ state: 'visible' });
     const mobileOverflow = await mobilePage.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     );

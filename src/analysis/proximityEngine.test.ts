@@ -631,6 +631,48 @@ describe('UI and worker helpers', () => {
     expect(secondRes!.vocabulary).toBeUndefined();
     expect(secondRes!.evidenceResult.matches).toHaveLength(3);
     expect(secondRes!.bridges.map((b) => b.word)).toContain('faith');
+
+    // Author evidence rebuilds cleanly when minWordLength changes
+    const authorSegs = parseCustomTextToSegments(
+      'Joy and peace.\n\nJoyful grace and peace.',
+      'AuthorCacheTest'
+    );
+    expect(state.handleMessage({ type: 'SET_AUTHOR_SEGMENTS', segments: authorSegs })).toBeNull();
+    const authorRes1 = state.handleMessage({
+      type: 'QUERY',
+      requestId: 3,
+      settings: { ...defaultSettings, minWordLength: 3 },
+      viewMode: 'ego',
+      focalWord: 'grace',
+      selectedWord: 'grace',
+      selectedPair: ['joy', 'peace'],
+      bridgePair: ['faith', 'grace'],
+      maxGraphNodesEgo: 10,
+      maxGraphNodesGlobal: 20,
+      includeCrossLinks: true,
+      bookFilter: null,
+      maxPassages: 10,
+      useAuthorEvidence: true,
+    });
+    expect(authorRes1!.evidenceResult.totalCount).toBe(1);
+
+    const authorRes2 = state.handleMessage({
+      type: 'QUERY',
+      requestId: 4,
+      settings: { ...defaultSettings, minWordLength: 5 },
+      viewMode: 'ego',
+      focalWord: 'grace',
+      selectedWord: 'grace',
+      selectedPair: ['joy', 'peace'],
+      bridgePair: ['faith', 'grace'],
+      maxGraphNodesEgo: 10,
+      maxGraphNodesGlobal: 20,
+      includeCrossLinks: true,
+      bookFilter: null,
+      maxPassages: 10,
+      useAuthorEvidence: true,
+    });
+    expect(authorRes2!.evidenceResult.totalCount).toBe(0);
   });
 
   it('supports canonical passage sort, query filtering, division buckets, and full-chapter retrieval', () => {
