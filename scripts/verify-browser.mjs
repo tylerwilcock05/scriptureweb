@@ -353,9 +353,12 @@ async function run() {
     await page.getByRole('button', { name: 'Related' }).click();
     await page.locator('aside button:has-text("avg ")').first().click();
     await page.locator('aside:has-text("Co-occurring Pair")').waitFor({ state: 'visible' });
+    assert.ok(page.url().includes('pair='), `Expected pair= query param when inspecting pair, got ${page.url()}`);
     await page.getByRole('button', { name: 'Entire Bible' }).click();
     await page.locator('header:has-text("Entire King James Bible (66 Books)")').waitFor({ state: 'visible' });
     await page.waitForSelector('g.graph-node');
+    await page.locator('aside:has-text("Co-occurring Pair")').waitFor({ state: 'visible' });
+    await page.reload({ waitUntil: 'networkidle' });
     await page.locator('aside:has-text("Co-occurring Pair")').waitFor({ state: 'visible' });
     await page.locator('aside button:has-text("Single word")').click();
 

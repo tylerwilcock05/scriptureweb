@@ -163,6 +163,8 @@ function loadSavedUiPrefs(): SavedUiPrefs {
 export interface InitialStudyState {
   viewMode: ViewMode;
   focalWord: string;
+  selectedPair: [string, string] | null;
+  triadWord: string | null;
   scope: ScopePreset;
   authorId: string | null;
   bridgeA: string;
@@ -184,6 +186,8 @@ export interface InitialStudyState {
 export interface UrlSyncState {
   viewMode: ViewMode;
   focalWord: string;
+  selectedPair?: [string, string] | null;
+  triadWord?: string | null;
   scope: ScopePreset;
   authorId: string | null;
   bridgeA: string;
@@ -343,9 +347,20 @@ export function readInitialUrlState(): InitialStudyState {
     const diffAuthorA = params.get('cmpA') ?? defaultDiffA;
     const diffAuthorB = params.get('cmpB') ?? defaultDiffB;
 
+    const rawPair = params.get('pair');
+    const pairParts = rawPair ? rawPair.split(',').map((w) => normalizeToken(w)).filter(Boolean) : [];
+    const selectedPair: [string, string] | null =
+      pairParts.length >= 2 && pairParts[0] !== pairParts[1]
+        ? [pairParts[0], pairParts[1]]
+        : null;
+    const rawTriad = normalizeToken(params.get('triad') ?? '');
+    const triadWord = selectedPair && rawTriad ? rawTriad : null;
+
     return {
       viewMode,
       focalWord,
+      selectedPair,
+      triadWord,
       scope,
       authorId,
       bridgeA,
@@ -367,6 +382,8 @@ export function readInitialUrlState(): InitialStudyState {
     return {
       viewMode: 'ego',
       focalWord: 'jesus',
+      selectedPair: null,
+      triadWord: null,
       scope: 'all',
       authorId: null,
       bridgeA: 'grace',
@@ -399,6 +416,8 @@ export function useUrlSync(state: UrlSyncState) {
   const authorSort = state.authorSort ?? DEFAULT_AUTHOR_SORT;
   const diffAuthorA = state.diffAuthorA ?? '';
   const diffAuthorB = state.diffAuthorB ?? '';
+  const pairKey = state.selectedPair ? `${state.selectedPair[0]},${state.selectedPair[1]}` : '';
+  const triadWord = state.selectedPair && state.triadWord ? state.triadWord : '';
 
   useEffect(() => {
     try {
@@ -511,6 +530,17 @@ export function useUrlSync(state: UrlSyncState) {
         params.delete('cmpB');
       }
 
+      if (pairKey) {
+        params.set('pair', pairKey);
+      } else {
+        params.delete('pair');
+      }
+      if (triadWord) {
+        params.set('triad', triadWord);
+      } else {
+        params.delete('triad');
+      }
+
       const nextUrl = `${window.location.pathname}?${params.toString()}`;
       window.history.replaceState(null, '', nextUrl);
     } catch {
@@ -519,6 +549,8 @@ export function useUrlSync(state: UrlSyncState) {
   }, [
     state.viewMode,
     state.focalWord,
+    pairKey,
+    triadWord,
     state.scope,
     state.authorId,
     state.bridgeA,

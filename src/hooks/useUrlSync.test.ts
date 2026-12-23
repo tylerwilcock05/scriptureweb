@@ -172,4 +172,50 @@ describe('useUrlSync and URL state persistence', () => {
       root.unmount();
     });
   });
+
+  it('syncs and restores selected pair and optional triad word via URL parameters', () => {
+    window.history.replaceState(null, '', '/?word=grace&pair=grace,peace&triad=faith');
+    const initial = readInitialUrlState();
+    expect(initial.selectedPair).toEqual(['grace', 'peace']);
+    expect(initial.triadWord).toBe('faith');
+
+    // Identical pair endpoints or missing pair clear triad cleanly
+    window.history.replaceState(null, '', '/?pair=grace,grace&triad=faith');
+    const invalid = readInitialUrlState();
+    expect(invalid.selectedPair).toBeNull();
+    expect(invalid.triadWord).toBeNull();
+
+    function PairHarness({ pair, triad }: { pair: [string, string] | null; triad: string | null }) {
+      useUrlSync({
+        viewMode: 'ego',
+        focalWord: 'grace',
+        selectedPair: pair,
+        triadWord: triad,
+        scope: 'all',
+        authorId: null,
+        bridgeA: 'grace',
+        bridgeB: 'peace',
+        bomAuthorMode: 'speakers',
+        settings: BASE_INITIAL_SETTINGS,
+      });
+      return null;
+    }
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(React.createElement(PairHarness, { pair: ['grace', 'peace'], triad: 'faith' }));
+    });
+    expect(window.location.search).toContain('pair=grace%2Cpeace');
+    expect(window.location.search).toContain('triad=faith');
+
+    act(() => {
+      root.render(React.createElement(PairHarness, { pair: null, triad: null }));
+    });
+    expect(window.location.search).not.toContain('pair=');
+    expect(window.location.search).not.toContain('triad=');
+
+    act(() => {
+      root.unmount();
+    });
+  });
 });

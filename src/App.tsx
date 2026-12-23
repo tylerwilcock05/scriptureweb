@@ -100,14 +100,18 @@ export function App() {
   const [diffAuthorB, setDiffAuthorB] = useState<string>(initialUrl.diffAuthorB);
 
   const [selectedWord, setSelectedWord] = useState<string | null>(initialUrl.focalWord);
-  const [selectedPair, setSelectedPair] = useState<[string, string] | null>(null);
-  const [triadWord, setTriadWord] = useState<string | null>(null);
+  const [selectedPair, setSelectedPair] = useState<[string, string] | null>(
+    initialUrl.selectedPair
+  );
+  const [triadWord, setTriadWord] = useState<string | null>(initialUrl.triadWord);
   const [bookFilter, setBookFilter] = useState<string | null>(null);
   const [authorBucketFilter, setAuthorBucketFilter] = useState<AuthorBucket | null>(null);
   const [maxPassages, setMaxPassages] = useState(50);
   const [passageSort, setPassageSort] = useState<PassageSortMode>('distance');
   const [passageQuery, setPassageQuery] = useState('');
-  const [inspectorTab, setInspectorTab] = useState<'related' | 'passages' | 'journal'>('related');
+  const [inspectorTab, setInspectorTab] = useState<'related' | 'passages' | 'journal'>(
+    initialUrl.selectedPair ? 'passages' : 'related'
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -144,6 +148,8 @@ export function App() {
   useUrlSync({
     viewMode,
     focalWord,
+    selectedPair,
+    triadWord,
     scope,
     authorId: selectedAuthorId,
     bridgeA: bridgePair[0],
