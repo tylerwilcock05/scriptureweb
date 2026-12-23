@@ -722,6 +722,29 @@ describe('UI and worker helpers', () => {
       'Genesis',
       '1 Nephi',
     ]);
+    expect(buildDivisionBuckets(combinedBooks, 'books:Genesis,1 Nephi', null, null).map((d) => d.name)).toEqual([
+      'Old Testament',
+      'Book of Mormon',
+    ]);
+    expect(buildAuthorBuckets(combinedBooks, 'books:Genesis,1 Nephi', null, null).title).toBe(
+      'Compare Bible & Book of Mormon Authors'
+    );
+    expect(
+      buildAuthorBuckets(
+        [{ name: 'Isaiah', abbrev: 'Isa', chapters: Array.from({ length: 55 }, () => ['Lord.']) }],
+        'lens:isaiah-messiah',
+        null,
+        null
+      ).title
+    ).toBe('Compare Across Old Testament Authors');
+    expect(
+      buildAuthorBuckets(
+        [{ name: '3 Nephi', abbrev: '3Ne', chapters: Array.from({ length: 12 }, () => ['Jesus.']) }],
+        'lens:3nephi-visit',
+        null,
+        null
+      ).title
+    ).toBe('Compare Book of Mormon Speakers & Authors');
 
     // Compare Two diff with full-vocabulary lookup prevents false "Unique" when shared word sits past top 15
     const item = (word: string, count = 3): RelatedWordItem => ({

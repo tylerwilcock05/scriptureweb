@@ -861,7 +861,14 @@ export function buildAuthorBuckets(
       }
     } else {
       // Fallback to structural groups if bible-authors.json hasn't loaded yet
-      const fallbackGroups = scope === 'ot' ? OT_WRITER_GROUPS : scope === 'bible' ? BIBLE_TRADITION_GROUPS : WRITER_GROUPS;
+      const hasScopedOt = bibleBooks.some((b) => OT_BOOK_SET.has(b.name));
+      const hasScopedNt = bibleBooks.some((b) => NT_BOOK_SET.has(b.name));
+      const fallbackGroups =
+        hasScopedOt && hasScopedNt
+          ? BIBLE_TRADITION_GROUPS
+          : hasScopedOt
+            ? OT_WRITER_GROUPS
+            : WRITER_GROUPS;
       const bookMap = new Map(bibleBooks.map((b) => [b.name, b]));
       for (const g of fallbackGroups) {
         const gBooks = g.books.map((n) => bookMap.get(n)).filter((b): b is BibleBook => !!b);
@@ -1030,19 +1037,22 @@ export function buildAuthorBuckets(
     }
   }
 
+  const hasOt = scopedBooks.some((b) => OT_BOOK_SET.has(b.name));
+  const hasNt = scopedBooks.some((b) => NT_BOOK_SET.has(b.name));
+
   let title = 'Compare Across Scripture Authors';
-  if (scope === 'bom' || (scope.startsWith('book:') && BOM_BOOK_SET.has(scope.slice(5)))) {
+  if (activeBom && activeBible) {
+    title = 'Compare Bible & Book of Mormon Authors';
+  } else if (activeBom) {
     title =
       bomAuthorMode === 'speakers'
         ? 'Compare Book of Mormon Speakers & Authors'
         : 'Compare Book of Mormon Plate Writers';
-  } else if (scope === 'bible-bom') {
-    title = 'Compare Bible & Book of Mormon Authors';
-  } else if (scope === 'bible') {
+  } else if (hasOt && hasNt) {
     title = 'Compare Across All Bible Authors';
-  } else if (scope === 'ot' || (scope.startsWith('book:') && OT_BOOK_SET.has(scope.slice(5)))) {
+  } else if (hasOt) {
     title = 'Compare Across Old Testament Authors';
-  } else {
+  } else if (hasNt) {
     title = 'Compare Across New Testament Authors';
   }
 
@@ -1080,13 +1090,20 @@ export function buildDivisionBuckets(
 
   let specs: Array<[string, string, string, 'Bible' | 'Book of Mormon', readonly string[]]>;
 
-  if (scope === 'bible-bom') {
+  const lensVolume = scope.startsWith('lens:')
+    ? GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5))?.volume
+    : undefined;
+  const hasOt = books.some((b) => OT_BOOK_SET.has(b.name));
+  const hasNt = books.some((b) => NT_BOOK_SET.has(b.name));
+  const hasBom = books.some((b) => BOM_BOOK_SET.has(b.name));
+
+  if (scope === 'bible-bom' || ((hasOt || hasNt) && hasBom)) {
     specs = [
       ['div:ot', 'Old Testament', '39 Books (Genesis–Malachi)', 'Bible', OT_BOOK_NAMES],
       ['div:nt', 'New Testament', '27 Books (Matthew–Revelation)', 'Bible', NT_BOOK_NAMES],
       ['div:bom', 'Book of Mormon', '15 Books (1 Nephi–Moroni)', 'Book of Mormon', BOM_BOOK_NAMES],
     ];
-  } else if (scope === 'bible') {
+  } else if (scope === 'bible' || (hasOt && hasNt)) {
     specs = [
       ['div:ot-law-hist', 'Law & History', 'Genesis–Esther (17 books)', 'Bible', OT_BOOK_NAMES.slice(0, 17)],
       ['div:ot-wisdom', 'Poetry & Wisdom', 'Job–Song of Solomon (5 books)', 'Bible', OT_BOOK_NAMES.slice(17, 22)],
@@ -1094,7 +1111,7 @@ export function buildDivisionBuckets(
       ['div:nt-gospels-acts', 'Gospels & Acts', 'Matthew–Acts (5 books)', 'Bible', ['Matthew', 'Mark', 'Luke', 'John', 'Acts']],
       ['div:nt-epistles', 'Epistles & Revelation', 'Romans–Revelation (22 books)', 'Bible', NT_BOOK_NAMES.slice(5)],
     ];
-  } else if (scope === 'ot') {
+  } else if (scope === 'ot' || lensVolume === 'ot' || (hasOt && !hasNt && !hasBom)) {
     specs = [
       ['div:ot-law', 'Law of Moses', 'Genesis–Deuteronomy', 'Bible', OT_BOOK_NAMES.slice(0, 5)],
       ['div:ot-history', 'Historical Books', 'Joshua–Esther', 'Bible', OT_BOOK_NAMES.slice(5, 17)],
@@ -1102,7 +1119,7 @@ export function buildDivisionBuckets(
       ['div:ot-major', 'Major Prophets', 'Isaiah–Daniel', 'Bible', OT_BOOK_NAMES.slice(22, 27)],
       ['div:ot-minor', 'Minor Prophets', 'Hosea–Malachi', 'Bible', OT_BOOK_NAMES.slice(27)],
     ];
-  } else if (scope === 'bom') {
+  } else if (scope === 'bom' || lensVolume === 'bom' || (hasBom && !hasOt && !hasNt)) {
     specs = [
       ['div:bom-small', 'Small Plates', '1 Nephi–Words of Mormon', 'Book of Mormon', BOM_BOOK_NAMES.slice(0, 7)],
       ['div:bom-abridged', 'Mosiah – Helaman', 'Abridged from Large Plates', 'Book of Mormon', ['Mosiah', 'Alma', 'Helaman']],
