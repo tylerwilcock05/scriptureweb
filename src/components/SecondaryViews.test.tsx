@@ -1726,6 +1726,124 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(container.textContent).toContain('Export (1) .md');
     expect(container.textContent).toContain('Dec 22');
 
+    // InspectorPanel Passages: Show all books & Clear filter recovery buttons in empty filtered states
+    const onClearBookFilter = vi.fn();
+    const onClearPassageQuery = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 1, bookCounts: { Romans: 1 }, matches: [] }}
+          bookFilter="Jude"
+          onChangeBookFilter={onClearBookFilter}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const showAllBooksBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Show all books')
+    );
+    expect(showAllBooksBtn).toBeDefined();
+    await act(async () => {
+      showAllBooksBtn!.click();
+    });
+    expect(onClearBookFilter).toHaveBeenCalledWith(null);
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 1, bookCounts: { Romans: 1 }, matches: [] }}
+          bookFilter={null}
+          passageQuery="nonexistent"
+          onChangePassageQuery={onClearPassageQuery}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const clearFilterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Clear filter')
+    );
+    expect(clearFilterBtn).toBeDefined();
+    await act(async () => {
+      clearFilterBtn!.click();
+    });
+    expect(onClearPassageQuery).toHaveBeenCalledWith('');
+
+    // NetworkGraph toolbar renders zoom readout inside Fit graph to view control
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'grace', label: 'Grace', frequency: 10, degree: 1, totalStrength: 5, cluster: 0, isFocal: true },
+              { id: 'peace', label: 'Peace', frequency: 5, degree: 1, totalStrength: 5, cluster: 1 },
+            ],
+            links: [
+              {
+                id: 'grace::peace',
+                source: 'grace',
+                target: 'peace',
+                cooccurrenceCount: 4,
+                distanceWeightedScore: 2,
+                pmiScore: 1,
+                score: 2,
+                normalizedWeight: 1,
+                avgDistance: 2,
+                isFocalLink: true,
+              },
+            ],
+            clusterCount: 2,
+          }}
+          viewMode="ego"
+          selectedWord="grace"
+          selectedPair={null}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const fitBtn = container.querySelector('button[aria-label="Fit graph to view"]');
+    expect(fitBtn?.textContent).toContain('100%');
+
     act(() => {
       root.unmount();
     });

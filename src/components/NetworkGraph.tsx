@@ -86,6 +86,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState(100);
   const [showClusterLegend, setShowClusterLegend] = useState(true);
   const [hoveredCluster, setHoveredCluster] = useState<number | null>(null);
   const [pinnedCluster, setPinnedCluster] = useState<number | null>(null);
@@ -123,6 +124,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       }
     };
     updateSize();
+    if (typeof ResizeObserver === 'undefined') return;
 
     const observer = new ResizeObserver(updateSize);
     observer.observe(el);
@@ -159,6 +161,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       .scaleExtent([0.25, 4])
       .on('zoom', (event) => {
         select(zoomLayerEl).attr('transform', event.transform.toString());
+        const nextPct = Math.round(event.transform.k * 100);
+        setZoomPercent((prev) => (prev === nextPct ? prev : nextPct));
       });
 
     select(svgEl).call(zoomBehavior).on('dblclick.zoom', null);
@@ -1015,11 +1019,14 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
         <button
           type="button"
           onClick={handleResetView}
-          title="Fit graph to view"
+          title="Fit graph to view (0)"
           aria-label="Fit graph to view"
-          className="rounded-lg p-2 text-[#5C5347] transition hover:bg-[#F3ECE0] hover:text-[#1F1C18]"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-[#5C5347] transition hover:bg-[#F3ECE0] hover:text-[#1F1C18]"
         >
           <Maximize2 className="h-4 w-4" />
+          <span className="hidden text-[11px] font-semibold tabular-nums sm:inline">
+            {zoomPercent}%
+          </span>
         </button>
         <div className="mx-0.5 h-4 w-px bg-[#E5DDD0]" />
         <button

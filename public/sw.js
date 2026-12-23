@@ -2,7 +2,12 @@ const SHELL_CACHE = 'scripture-web-shell-v1';
 const DATA_CACHE = 'scripture-corpus-v1';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE)
+      .then((cache) => cache.addAll(['/', '/manifest.webmanifest']).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -61,7 +66,10 @@ self.addEventListener('fetch', (event) => {
           if (fresh.ok) cache.put(request, fresh.clone());
           return fresh;
         })
-        .catch(() => caches.match(request))
+        .catch(async () => {
+          const exact = await caches.match(request, { ignoreSearch: true });
+          return exact || (await caches.match('/')) || Response.error();
+        })
     );
   }
 });

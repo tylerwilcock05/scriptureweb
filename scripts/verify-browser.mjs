@@ -346,6 +346,10 @@ async function run() {
     // Selecting a word connection on Word Focus and switching to Entire Bible preserves the pair in Inspector
     await page.getByRole('button', { name: 'Word Focus' }).click();
     await page.waitForSelector('g.graph-node');
+    await page.locator('button[aria-label="Fit graph to view"]:has-text("100%")').waitFor({ state: 'visible' });
+    await page.locator('button[aria-label="Zoom in"]').click();
+    await page.locator('button[aria-label="Fit graph to view"]:has-text("125%")').waitFor({ state: 'visible' });
+    await page.locator('button[aria-label="Fit graph to view"]').click();
     await page.getByRole('button', { name: 'Related' }).click();
     await page.locator('aside button:has-text("avg ")').first().click();
     await page.locator('aside:has-text("Co-occurring Pair")').waitFor({ state: 'visible' });
@@ -423,6 +427,10 @@ async function run() {
     // Top search combobox keyboard navigation ('/' focus + ArrowDown + Enter) + Passages Export buttons
     await page.getByRole('button', { name: 'Word Focus' }).click();
     await page.waitForSelector('g.graph-node');
+    await page.locator('button[aria-label="Fit graph to view"]:has-text("100%")').waitFor({ state: 'visible' });
+    await page.locator('button[aria-label="Zoom in"]').click();
+    await page.locator('button[aria-label="Fit graph to view"]:has-text("125%")').waitFor({ state: 'visible' });
+    await page.locator('button[aria-label="Fit graph to view"]').click();
     const searchInput = page.locator('input[aria-label="Search word to focus or compare"]');
     await searchInput.click();
     await searchInput.fill('merc');

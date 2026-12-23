@@ -930,9 +930,29 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 {isLoading ? (
                   'Searching passages…'
                 ) : bookFilter ? (
-                  `No matches found in ${bookFilter}. Clear the book filter to see all books.`
+                  <div className="space-y-3">
+                    <p>No matches found in {bookFilter}.</p>
+                    <button
+                      type="button"
+                      onClick={() => onChangeBookFilter(null)}
+                      className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold text-[#92400E] transition hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                    >
+                      Show all books
+                    </button>
+                  </div>
                 ) : passageQuery.trim() ? (
-                  `No passages match “${passageQuery.trim()}”. Clear the filter to see all passages.`
+                  <div className="space-y-3">
+                    <p>No passages match &ldquo;{passageQuery.trim()}&rdquo;.</p>
+                    {onChangePassageQuery && (
+                      <button
+                        type="button"
+                        onClick={() => onChangePassageQuery('')}
+                        className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold text-[#92400E] transition hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                      >
+                        Clear filter
+                      </button>
+                    )}
+                  </div>
                 ) : selectedPair && selectedPairDisplays ? (
                   <div className="space-y-3">
                     <p>
