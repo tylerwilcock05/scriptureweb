@@ -10,6 +10,7 @@ import {
   ImageDown,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { normalizeToken } from '../analysis/proximityEngine';
 import { rankVocabularySuggestions } from '../analysis/vocabSearch';
@@ -139,12 +140,23 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
     ...diagramBridges.map((b) => Math.max(b.scoreToA, b.scoreToB))
   );
 
+  const resolveFromVocab = (raw: string): string => {
+    const norm = normalizeToken(raw);
+    if (!norm) return '';
+    const match = vocabulary.find(
+      (item) => item.word === norm || item.variants?.includes(norm)
+    );
+    return match ? match.word : norm;
+  };
+
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
-    const nextA = normalizeToken(inputA || wordA);
-    const nextB = normalizeToken(inputB || wordB);
+    const nextA = resolveFromVocab(inputA || wordA);
+    const nextB = resolveFromVocab(inputB || wordB);
     setOpenField(null);
     if (nextA && nextB) {
+      setInputA(nextA);
+      setInputB(nextB);
       onChangePair(nextA, nextB);
     }
   };
@@ -195,8 +207,8 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
   };
 
   const handleSwapWords = () => {
-    const nextA = normalizeToken(inputB || wordB) || wordB;
-    const nextB = normalizeToken(inputA || wordA) || wordA;
+    const nextA = resolveFromVocab(inputB || wordB) || wordB;
+    const nextB = resolveFromVocab(inputA || wordA) || wordA;
     setOpenField(null);
     setInputA(nextA);
     setInputB(nextB);
@@ -305,6 +317,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                     field: 'a' as const,
                     ariaLabel: 'First bridge word',
                     placeholder: 'First word...',
+                    clearLabel: 'Clear first bridge word',
                     value: inputA,
                     setValue: setInputA,
                     suggestions: suggestionsA,
@@ -315,6 +328,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                     field: 'b' as const,
                     ariaLabel: 'Second bridge word',
                     placeholder: 'Second word...',
+                    clearLabel: 'Clear second bridge word',
                     value: inputB,
                     setValue: setInputB,
                     suggestions: suggestionsB,
@@ -368,8 +382,23 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                           setActiveSuggestionIdx(0);
                         }}
                         placeholder={cfg.placeholder}
-                        className="w-40 rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pr-2.5 pl-8 text-xs font-medium text-[#1F1C18] focus:border-[#B45309] focus:bg-white focus:outline-none"
+                        className="w-40 rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pr-7 pl-8 text-xs font-medium text-[#1F1C18] focus:border-[#B45309] focus:bg-white focus:outline-none"
                       />
+                      {cfg.value && (
+                        <button
+                          type="button"
+                          aria-label={cfg.clearLabel}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            cfg.setValue('');
+                            setOpenField(cfg.field);
+                            setActiveSuggestionIdx(0);
+                          }}
+                          className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] transition hover:text-[#1F1C18]"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                       {isOpen && (
                         <div
                           id={`bridge-listbox-${cfg.field}`}

@@ -180,6 +180,7 @@ export function App() {
         searchInputRef.current?.focus();
       } else if (e.key === 'Escape') {
         if (document.querySelector('[role="dialog"]')) return;
+        setIsSearchOpen(false);
         setShowShortcuts(false);
         setShowLeftDrawer(false);
         setShowRightDrawer(false);
@@ -709,9 +710,11 @@ export function App() {
               <button
                 type="button"
                 aria-label="Clear word search"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setSearchQuery('');
                   setSearchActiveIdx(0);
+                  setIsSearchOpen(true);
                   searchInputRef.current?.focus();
                 }}
                 className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] transition hover:text-[#1F1C18]"

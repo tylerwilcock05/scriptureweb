@@ -1910,4 +1910,142 @@ describe('Secondary components, worker comparison, and data hook', () => {
       root.unmount();
     });
   });
+
+  it('supports Journal category filtering, connection/chapter jumps, and Bridge variant resolution + clear controls', async () => {
+    const root = createRoot(container);
+
+    const onSelectPair = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [['For by grace are ye saved.', 'Therefore being justified by faith.']] },
+          ]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={onSelectPair}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:Romans:1:2',
+              kind: 'verse',
+              reference: 'Romans 1:2',
+              text: 'Therefore being justified by faith.',
+              note: '',
+              createdAt: '2026-12-24T12:00:00Z',
+            },
+            {
+              id: 'pair:faith::grace',
+              kind: 'pair',
+              reference: 'Connection: Faith ↔ Grace',
+              wordA: 'faith',
+              wordB: 'grace',
+              note: 'Key Pauline pairing',
+              createdAt: '2026-12-24T12:05:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+
+    // Category filter pills show accurate counts and narrow cards cleanly
+    const connectionsFilterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Connections (1)')
+    );
+    expect(connectionsFilterBtn).toBeDefined();
+    await act(async () => {
+      connectionsFilterBtn!.click();
+    });
+    expect(container.textContent).toContain('Connection: Faith ↔ Grace');
+    expect(container.textContent).not.toContain('Romans 1:2');
+
+    // Open connection button jumps straight back to the saved word pair
+    const openConnBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Open connection')
+    );
+    expect(openConnBtn).toBeDefined();
+    await act(async () => {
+      openConnBtn!.click();
+    });
+    expect(onSelectPair).toHaveBeenCalledWith('faith', 'grace');
+
+    // Switch to Verses filter and open saved verse in Full Chapter Reader
+    const versesFilterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Verses (1)')
+    );
+    await act(async () => {
+      versesFilterBtn!.click();
+    });
+    const verseChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    expect(verseChapterBtn).toBeDefined();
+    await act(async () => {
+      verseChapterBtn!.click();
+    });
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Romans 1');
+
+    // BridgeWordsView resolves typed variants (loveth -> love) on submit and supports Clear button
+    const onChangeBridgePair = vi.fn();
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 0, word: 'love', displayWord: 'Love', frequency: 50, variants: ['love', 'loveth'] },
+            { id: 1, word: 'grace', displayWord: 'Grace', frequency: 40 },
+          ]}
+          bridges={[]}
+          wordA="faith"
+          wordB="grace"
+          displayA="Faith"
+          displayB="Grace"
+          hasA={true}
+          hasB={true}
+          onChangePair={onChangeBridgePair}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+
+    const inputA = container.querySelector('input[aria-label="First bridge word"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(inputA, 'loveth');
+      inputA.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      const form = inputA.closest('form')!;
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(onChangeBridgePair).toHaveBeenCalledWith('love', 'grace');
+
+    const clearABtn = container.querySelector('button[aria-label="Clear first bridge word"]') as HTMLButtonElement;
+    expect(clearABtn).toBeDefined();
+    await act(async () => {
+      clearABtn.click();
+    });
+    expect(inputA.value).toBe('');
+
+    act(() => {
+      root.unmount();
+    });
+  });
 });

@@ -96,6 +96,31 @@ export function formatPassagesMarkdown(heading: string, matches: EvidenceMatch[]
   return lines.join('\n');
 }
 
+/** Formats a single Study Journal entry cleanly for clipboard copy. */
+function formatJournalEntryClipboard(entry: JournalEntry): string {
+  const parts = [entry.reference];
+  if (entry.text) parts.push(`"${entry.text}"`);
+  if (entry.note.trim()) parts.push(entry.note.trim());
+  return parts.join('\n');
+}
+
+/** Resolves a saved verse reference (e.g., "1 Corinthians 13:4–7") against loaded books. */
+function parseVerseChapterRef(
+  reference: string,
+  allBooks: BibleBook[]
+): { bookName: string; chapter: number; startVerse: number; endVerse?: number } | null {
+  const trimmed = reference.trim();
+  const match = trimmed.match(/^(.+?)\s+(\d+):(\d+)(?:[–-](\d+))?(?:\s*[–-]\s*\d+:\d+)?$/);
+  if (!match) return null;
+  const [, bookName, chStr, vStartStr, vEndStr] = match;
+  if (!allBooks.some((b) => b.name === bookName)) return null;
+  const chapter = Number(chStr);
+  const startVerse = Number(vStartStr);
+  const endVerse = vEndStr ? Number(vEndStr) : undefined;
+  if (!Number.isFinite(chapter) || !Number.isFinite(startVerse)) return null;
+  return { bookName, chapter, startVerse, endVerse };
+}
+
 /** Format ISO timestamp into a compact localized date label (e.g., "Dec 22"). */
 function formatEntryDate(iso: string): string {
   const time = Date.parse(iso);
@@ -250,6 +275,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [journalQuery, setJournalQuery] = useState('');
+  const [journalKindFilter, setJournalKindFilter] = useState<'all' | 'verse' | 'pair' | 'note'>('all');
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [newNoteTitle, setNewNoteTitle] = useState('');
   const [newNoteBody, setNewNoteBody] = useState('');
@@ -368,16 +394,25 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       : selectedWordDisplay ?? selectedWord ?? 'Passages';
 
   const normalizedJournalQuery = journalQuery.trim().toLowerCase();
-  const visibleJournalEntries = normalizedJournalQuery
-    ? journalEntries.filter(
-        (entry) =>
-          entry.reference.toLowerCase().includes(normalizedJournalQuery) ||
-          (entry.text?.toLowerCase().includes(normalizedJournalQuery) ?? false) ||
-          entry.note.toLowerCase().includes(normalizedJournalQuery)
-      )
-    : journalEntries;
+  const hasActiveJournalFilter = journalKindFilter !== 'all' || Boolean(normalizedJournalQuery);
+  const journalKindCounts = useMemo(() => {
+    const counts = { verse: 0, pair: 0, note: 0 };
+    for (const entry of journalEntries) {
+      counts[entry.kind] += 1;
+    }
+    return counts;
+  }, [journalEntries]);
+  const visibleJournalEntries = journalEntries.filter((entry) => {
+    if (journalKindFilter !== 'all' && entry.kind !== journalKindFilter) return false;
+    if (!normalizedJournalQuery) return true;
+    return (
+      entry.reference.toLowerCase().includes(normalizedJournalQuery) ||
+      (entry.text?.toLowerCase().includes(normalizedJournalQuery) ?? false) ||
+      entry.note.toLowerCase().includes(normalizedJournalQuery)
+    );
+  });
 
-  const journalExportTargets = normalizedJournalQuery ? visibleJournalEntries : journalEntries;
+  const journalExportTargets = hasActiveJournalFilter ? visibleJournalEntries : journalEntries;
 
   const handleExportMarkdown = () => {
     if (journalExportTargets.length === 0) return;
@@ -1225,7 +1260,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       ) : (
                         <>
                           <Copy className="h-3.5 w-3.5" />
-                          {normalizedJournalQuery ? `Copy (${journalExportTargets.length})` : 'Copy'}
+                          {hasActiveJournalFilter ? `Copy (${journalExportTargets.length})` : 'Copy'}
                         </>
                       )}
                     </button>
@@ -1236,7 +1271,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      {normalizedJournalQuery
+                      {hasActiveJournalFilter
                         ? `Export (${journalExportTargets.length}) .md`
                         : 'Export .md'}
                     </button>
@@ -1290,26 +1325,53 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             )}
 
             {journalEntries.length > 0 && (
-              <div className="relative mb-3">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
-                <input
-                  type="text"
-                  aria-label="Filter study journal entries"
-                  value={journalQuery}
-                  onChange={(e) => setJournalQuery(e.target.value)}
-                  placeholder="Search saved verses or notes..."
-                  className="w-full rounded-xl border border-[#DFD6C7] bg-white py-1.5 pr-7 pl-8 text-xs text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
-                />
-                {journalQuery && (
-                  <button
-                    type="button"
-                    aria-label="Clear journal search"
-                    onClick={() => setJournalQuery('')}
-                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] hover:text-[#1F1C18]"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
+              <div className="mb-3 space-y-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
+                  <input
+                    type="text"
+                    aria-label="Filter study journal entries"
+                    value={journalQuery}
+                    onChange={(e) => setJournalQuery(e.target.value)}
+                    placeholder="Search saved verses or notes..."
+                    className="w-full rounded-xl border border-[#DFD6C7] bg-white py-1.5 pr-7 pl-8 text-xs text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
+                  />
+                  {journalQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear journal search"
+                      onClick={() => setJournalQuery('')}
+                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] hover:text-[#1F1C18]"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Filter journal by entry type">
+                  {(
+                    [
+                      { id: 'all', label: `All (${journalEntries.length})` },
+                      { id: 'verse', label: `Verses (${journalKindCounts.verse})` },
+                      { id: 'pair', label: `Connections (${journalKindCounts.pair})` },
+                      { id: 'note', label: `Notes (${journalKindCounts.note})` },
+                    ] as const
+                  ).map((filterOpt) => (
+                    <button
+                      key={filterOpt.id}
+                      type="button"
+                      aria-pressed={journalKindFilter === filterOpt.id}
+                      onClick={() => setJournalKindFilter(filterOpt.id)}
+                      className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold transition ${
+                        journalKindFilter === filterOpt.id
+                          ? 'bg-[#FEF3C7] text-[#92400E]'
+                          : 'bg-[#F5EFE4]/80 text-[#6E655A] hover:text-[#1F1C18]'
+                      }`}
+                    >
+                      {filterOpt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -1326,11 +1388,30 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
             ) : visibleJournalEntries.length === 0 ? (
               <div className="rounded-2xl border border-[#E6DEC8] bg-white p-5 text-center text-xs text-[#7A6F61]">
-                No saved journal entries match &ldquo;{journalQuery}&rdquo;.
+                <p>
+                  {normalizedJournalQuery
+                    ? `No saved journal entries match “${journalQuery}”.`
+                    : 'No saved entries in this category yet.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJournalQuery('');
+                    setJournalKindFilter('all');
+                  }}
+                  className="mt-2 rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] hover:border-[#B45309]"
+                >
+                  Show all entries
+                </button>
               </div>
             ) : (
               <div className="space-y-3">
-                {visibleJournalEntries.map((entry) => (
+                {visibleJournalEntries.map((entry) => {
+                  const parsedChapterRef =
+                    !isCustomScope && entry.kind === 'verse'
+                      ? parseVerseChapterRef(entry.reference, allBooks)
+                      : null;
+                  return (
                   <div
                     key={entry.id}
                     className="rounded-xl border border-[#E5DDD0] bg-white p-3.5 shadow-2xs"
@@ -1351,14 +1432,35 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           </span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onRemoveJournalEntry(entry.id)}
-                        title="Remove entry"
-                        className="rounded-md p-1 text-[#B2A593] hover:bg-[#FEF2F2] hover:text-[#B84A39]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyWithFeedback(
+                              `journal:${entry.id}`,
+                              formatJournalEntryClipboard(entry)
+                            )
+                          }
+                          title="Copy journal entry"
+                          aria-label={`Copy ${entry.reference}`}
+                          className="rounded-md p-1 text-[#BEB29F] transition hover:bg-[#FAF5EC] hover:text-[#92400E]"
+                        >
+                          {copiedKey === `journal:${entry.id}` ? (
+                            <Check className="h-3.5 w-3.5 text-[#2E7D6B]" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveJournalEntry(entry.id)}
+                          title="Remove entry"
+                          aria-label={`Remove ${entry.reference}`}
+                          className="rounded-md p-1 text-[#B2A593] hover:bg-[#FEF2F2] hover:text-[#B84A39]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                     {entry.text && (
                       <p className="mb-2 font-serif-editorial text-[14px] leading-relaxed text-[#3B342C]">
@@ -1372,8 +1474,40 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       placeholder="Write a personal thought or takeaway..."
                       className="w-full rounded-lg border border-[#EAE2D3] bg-[#FCF9F4] px-2.5 py-1.5 text-xs text-[#1F1C18] placeholder-[#A49888] focus:border-[#B45309] focus:bg-white focus:outline-none"
                     />
+                    {(entry.kind === 'pair' && entry.wordA && entry.wordB) || parsedChapterRef ? (
+                      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                        {entry.kind === 'pair' && entry.wordA && entry.wordB && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectPair(entry.wordA!, entry.wordB!)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] hover:underline"
+                          >
+                            Open connection
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        )}
+                        {parsedChapterRef && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReadingChapter({
+                                bookName: parsedChapterRef.bookName,
+                                chapter: parsedChapterRef.chapter,
+                                startVerse: parsedChapterRef.startVerse,
+                                endVerse: parsedChapterRef.endVerse,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] hover:underline"
+                          >
+                            <BookOpen className="h-3 w-3" />
+                            Full chapter
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

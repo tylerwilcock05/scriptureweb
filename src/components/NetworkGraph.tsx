@@ -95,6 +95,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const activeClusterFilter = hoveredCluster ?? pinnedCluster;
 
   useEffect(() => {
+    setHoveredNodeId(null);
+    setHoveredLinkId(null);
     setHoveredCluster(null);
     setPinnedCluster(null);
   }, [graphData, viewMode]);
