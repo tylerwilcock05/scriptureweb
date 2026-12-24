@@ -951,20 +951,44 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 </div>
 
                 {/* Comparison summary metrics */}
-                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[#F1EAE0] pt-3 text-xs">
-                  <div className="rounded-xl bg-[#FFFBEB]/70 px-3 py-2">
-                    <div className="font-semibold text-[#92400E]">{diffResult.cardA.bucket.name}</div>
-                    <div className="text-[11px] text-[#7A6F61]">
-                      “{primaryDisplayWord}” appears <strong>{diffResult.cardA.wordCount}×</strong> (
-                      {diffResult.cardA.perThousandWords.toFixed(1)} / 1k wds)
+                <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[#F1EAE0] pt-3 text-xs sm:grid-cols-2">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FFFBEB]/70 px-3 py-2">
+                    <div>
+                      <div className="font-semibold text-[#92400E]">{diffResult.cardA.bucket.name}</div>
+                      <div className="text-[11px] text-[#7A6F61]">
+                        “{primaryDisplayWord}” appears <strong>{diffResult.cardA.wordCount}×</strong> (
+                        {diffResult.cardA.perThousandWords.toFixed(1)} / 1k wds)
+                      </div>
                     </div>
+                    {onExploreAuthorGraph && (
+                      <button
+                        type="button"
+                        onClick={() => onExploreAuthorGraph(diffResult.cardA.bucket)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-[#92400E] shadow-2xs transition hover:bg-[#FEF3C7]"
+                      >
+                        <Compass className="h-3 w-3" />
+                        Explore Graph
+                      </button>
+                    )}
                   </div>
-                  <div className="rounded-xl bg-[#EFF6FF]/70 px-3 py-2">
-                    <div className="font-semibold text-[#1E3A8A]">{diffResult.cardB.bucket.name}</div>
-                    <div className="text-[11px] text-[#7A6F61]">
-                      “{primaryDisplayWord}” appears <strong>{diffResult.cardB.wordCount}×</strong> (
-                      {diffResult.cardB.perThousandWords.toFixed(1)} / 1k wds)
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#EFF6FF]/70 px-3 py-2">
+                    <div>
+                      <div className="font-semibold text-[#1E3A8A]">{diffResult.cardB.bucket.name}</div>
+                      <div className="text-[11px] text-[#7A6F61]">
+                        “{primaryDisplayWord}” appears <strong>{diffResult.cardB.wordCount}×</strong> (
+                        {diffResult.cardB.perThousandWords.toFixed(1)} / 1k wds)
+                      </div>
                     </div>
+                    {onExploreAuthorGraph && (
+                      <button
+                        type="button"
+                        onClick={() => onExploreAuthorGraph(diffResult.cardB.bucket)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-[#1E3A8A] shadow-2xs transition hover:bg-[#DBEAFE]"
+                      >
+                        <Compass className="h-3 w-3" />
+                        Explore Graph
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1103,10 +1127,21 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#E6DEC8] bg-white p-8 text-center text-sm text-[#6E655A]">
-              {isComparing
-                ? 'Analyzing authors across scripture…'
-                : 'Select a scripture collection with at least 2 authors above the minimum word threshold to compare side-by-side.'}
+            <div className="space-y-3 rounded-2xl border border-[#E6DEC8] bg-white p-8 text-center text-sm text-[#6E655A]">
+              <p>
+                {isComparing
+                  ? 'Analyzing authors across scripture…'
+                  : 'Select a scripture collection with at least 2 authors above the minimum word threshold to compare side-by-side.'}
+              </p>
+              {!isComparing && excludedSmallCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMinAuthorWords(0)}
+                  className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
+                >
+                  Include all text lengths
+                </button>
+              )}
             </div>
           )
         ) : visibleCards.length === 0 ? (

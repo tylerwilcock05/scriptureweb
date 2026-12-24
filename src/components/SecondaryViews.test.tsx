@@ -2044,6 +2044,41 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(inputA.value).toBe('');
 
+    // ControlsSidebar renders "Clear all" when multiple custom excluded words exist
+    const onUpdateSettings = vi.fn();
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="all"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={{ ...BASE_INITIAL_SETTINGS, customStopwords: ['behold', 'verily'] }}
+          onUpdateSettings={onUpdateSettings}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="jesus"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 10, vocabCount: 20, totalTokens: 100 }}
+        />
+      );
+    });
+    const clearAllExcludedBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Clear all'
+    );
+    expect(clearAllExcludedBtn).toBeDefined();
+    await act(async () => {
+      clearAllExcludedBtn!.click();
+    });
+    expect(onUpdateSettings).toHaveBeenCalledWith({ customStopwords: [] });
+
     act(() => {
       root.unmount();
     });

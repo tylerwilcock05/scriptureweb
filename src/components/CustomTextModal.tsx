@@ -73,6 +73,10 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
     setError(null);
     try {
       const content = await file.text();
+      if (content.includes('\u0000')) {
+        setError('Could not read that file as plain text. Please upload a .txt, .md, or .csv file.');
+        return;
+      }
       setText(content);
       const baseName = file.name.replace(/\.[^.]+$/, '');
       if (baseName) setTitle(baseName);
@@ -202,7 +206,10 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) handleFileUpload(file);
+                  if (file) {
+                    void handleFileUpload(file);
+                  }
+                  e.target.value = '';
                 }}
               />
               <button
@@ -225,6 +232,19 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                 <Sparkles className="h-3.5 w-3.5" />
                 Load Sample
               </button>
+              {text.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTitle('My Custom Text');
+                    setText('');
+                    setError(null);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-2 text-xs font-semibold text-[#6E655A] transition hover:border-[#B84A39]/50 hover:text-[#B84A39]"
+                >
+                  Clear
+                </button>
+              )}
             </div>
           </div>
 

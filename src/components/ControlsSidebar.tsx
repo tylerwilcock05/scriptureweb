@@ -821,7 +821,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
           </form>
 
           {settings.customStopwords.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="mt-2 flex flex-wrap items-center gap-1">
               {settings.customStopwords.map((w) => (
                 <span
                   key={w}
@@ -838,6 +838,15 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                   </button>
                 </span>
               ))}
+              {settings.customStopwords.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateSettings({ customStopwords: [] })}
+                  className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-[#8E8273] transition hover:text-[#B84A39]"
+                >
+                  Clear all
+                </button>
+              )}
             </div>
           )}
         </div>

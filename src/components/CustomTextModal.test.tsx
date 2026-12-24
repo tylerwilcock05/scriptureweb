@@ -195,5 +195,30 @@ describe('CustomTextModal', () => {
     });
     const reopenedTextarea = container.querySelector('textarea') as HTMLTextAreaElement;
     expect(reopenedTextarea.value).toBe('Original scripture text.');
+
+    // Clear button resets draft cleanly and binary files are rejected with a clear message
+    const clearBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Clear'
+    );
+    expect(clearBtn).toBeDefined();
+    await act(async () => {
+      clearBtn!.click();
+    });
+    expect(reopenedTextarea.value).toBe('');
+
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const binaryFile = new File(['\u0000PDF-binary'], 'bad.pdf', { type: 'application/pdf' });
+    Object.defineProperty(binaryFile, 'text', {
+      value: async () => '\u0000PDF-binary',
+    });
+    Object.defineProperty(fileInput, 'files', {
+      value: [binaryFile],
+      configurable: true,
+    });
+    await act(async () => {
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(container.textContent).toContain('Could not read that file as plain text');
   });
 });
