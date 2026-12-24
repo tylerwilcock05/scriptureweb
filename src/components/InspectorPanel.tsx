@@ -143,9 +143,9 @@ function renderVerseWithTerms(
   if (!terms || terms.length === 0) return text;
   const seen = new Map<string, 'a' | 'b' | 'c'>();
   for (const item of terms) {
-    const clean = item.term.trim();
-    if (clean && !seen.has(clean.toLowerCase())) {
-      seen.set(clean.toLowerCase(), item.role);
+    const clean = item.term.trim().toLowerCase().replace(/['’]s?$/i, '');
+    if (clean && !seen.has(clean)) {
+      seen.set(clean, item.role);
     }
   }
   if (seen.size === 0) return text;
@@ -1381,7 +1381,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       </div>
 
       {/* Full Chapter Reader Dialog */}
-      {readingChapter && (
+      {readingChapter && (() => {
+        const chapterVerses = getChapterVerses(
+          allBooks,
+          readingChapter.bookName,
+          readingChapter.chapter,
+          readingChapter.startVerse,
+          readingChapter.endVerse
+        );
+        return (
         <div
           role="dialog"
           aria-modal="true"
@@ -1402,7 +1410,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   {readingChapter.bookName} {readingChapter.chapter}
                 </h2>
                 <p className="text-[11px] text-[#7A6F61]">
-                  Full chapter reading view
+                  {chapterVerses.length} {chapterVerses.length === 1 ? 'verse' : 'verses'}
                   {readingChapter.startVerse ? ` · Highlighting v. ${readingChapter.startVerse}` : ''}
                 </p>
               </div>
@@ -1448,13 +1456,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </div>
             </div>
             <div ref={chapterScrollRef} className="flex-1 space-y-1.5 overflow-y-auto px-5 py-4">
-              {getChapterVerses(
-                allBooks,
-                readingChapter.bookName,
-                readingChapter.chapter,
-                readingChapter.startVerse,
-                readingChapter.endVerse
-              ).map((cv) => {
+              {chapterVerses.map((cv) => {
                 const segId = `${readingChapter.bookName}:${readingChapter.chapter}:${cv.verse}`;
                 const verseRef = `${readingChapter.bookName} ${readingChapter.chapter}:${cv.verse}`;
                 const isVerseSaved = savedIds.has(`verse:${segId}`);
@@ -1519,7 +1521,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </aside>
   );
 };

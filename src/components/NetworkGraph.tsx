@@ -81,6 +81,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const zoomLayerRef = useRef<SVGGElement>(null);
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const simulationRef = useRef<Simulation<SimNode, SimLink> | null>(null);
+  const prevIsPausedRef = useRef(false);
 
   const [dimensions, setDimensions] = useState({ width: 820, height: 620 });
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -255,10 +256,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       .force('center', forceCenter(cx, cy).strength(0.08))
       .force('x', forceX<SimNode>(cx).strength(0.04))
       .force('y', forceY<SimNode>(cy).strength(0.04))
-      .alphaDecay(0.032);
+      .alphaDecay(0.055);
 
-    // Pre-warm slightly so the user immediately sees a clean spread
-    sim.tick(45);
+    // Pre-warm layout to equilibrium so nodes settle immediately without post-render drift
+    sim.tick(125);
     setSimState((prev) => ({
       nodes: [...nodesCopy],
       links: [...linksCopy],
@@ -273,7 +274,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       }));
     });
 
-    if (isPaused) {
+    if (isPaused || sim.alpha() <= sim.alphaMin()) {
       sim.stop();
     }
 
@@ -291,8 +292,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     }
   }, [graphData, viewMode]);
 
-  // Pause / resume simulation
+  // Pause / resume simulation only when pause state changes (do not re-heat pre-warmed layout on mount)
   useEffect(() => {
+    if (prevIsPausedRef.current === isPaused) return;
+    prevIsPausedRef.current = isPaused;
     const sim = simulationRef.current;
     if (!sim) return;
     if (isPaused) {

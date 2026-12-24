@@ -961,6 +961,7 @@ describe('Secondary components, worker comparison, and data hook', () => {
 
     const dialog = container.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
+    expect(dialog!.textContent).toContain('2 verses');
     const highlightedMarks = Array.from(dialog!.querySelectorAll('mark')).map((m) =>
       m.textContent?.toLowerCase()
     );
@@ -1843,6 +1844,67 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     const fitBtn = container.querySelector('button[aria-label="Fit graph to view"]');
     expect(fitBtn?.textContent).toContain('100%');
+
+    // Full Chapter Reader highlights base tokens matched via trailing possessives (e.g. Jesus')
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[
+            { name: 'John', abbrev: 'Jhn', chapters: [["Keep Jesus' word."]] },
+          ]}
+          isCustomScope={false}
+          selectedWord="jesus"
+          selectedWordDisplay="Jesus"
+          selectedWordFreq={1}
+          focalWord="jesus"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[{ id: 0, word: 'jesus', displayWord: 'Jesus', frequency: 1 }]}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { John: 1 },
+            matches: [
+              {
+                segmentId: 'John:1:1',
+                reference: 'John 1:1',
+                bookName: 'John',
+                chapter: 1,
+                verse: 1,
+                text: "Keep Jesus' word.",
+                minDistance: 0,
+                occurrences: [],
+                highlights: [{ start: 5, end: 11, role: 'a' }],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const chBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    await act(async () => {
+      chBtn!.click();
+    });
+    const possessiveDialog = container.querySelector('[role="dialog"]');
+    expect(possessiveDialog?.textContent).toContain('1 verse');
+    expect(
+      Array.from(possessiveDialog?.querySelectorAll('mark') ?? []).map((m) => m.textContent)
+    ).toContain('Jesus');
 
     act(() => {
       root.unmount();

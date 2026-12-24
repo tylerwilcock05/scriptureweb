@@ -66,7 +66,17 @@ describe('normalizeToken', () => {
 
 describe('KJV lemmatization and concept unification', () => {
   it('groups KJV word forms without corrupting protected words', () => {
-    const known = new Set(['love', 'heal', 'jesus', 'righteous', 'darkness', 'shepherd']);
+    const known = new Set([
+      'love',
+      'heal',
+      'jesus',
+      'righteous',
+      'darkness',
+      'shepherd',
+      'jona',
+      'anna',
+      'zer',
+    ]);
     expect(
       resolveCanonicalWord('loveth', {
         groupWordForms: true,
@@ -109,6 +119,15 @@ describe('KJV lemmatization and concept unification', () => {
         knownVocab: known,
       })
     ).toBe('darkness');
+    for (const protectedProper of ['jonas', 'annas', 'zered']) {
+      expect(
+        resolveCanonicalWord(protectedProper, {
+          groupWordForms: true,
+          groupKjvConcepts: false,
+          knownVocab: known,
+        })
+      ).toBe(protectedProper);
+    }
   });
 
   it('unifies KJV concepts when groupKjvConcepts is enabled', () => {
