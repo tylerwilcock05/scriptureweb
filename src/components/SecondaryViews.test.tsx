@@ -2257,6 +2257,75 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Highlighting vv. 1–2');
 
+    // ControlsSidebar normalizes punctuation when adding excluded words & exposes ARIA + multi-book count
+    const onUpdateExclude = vi.fn();
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="books:Isaiah,2 Nephi"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={{ ...BASE_INITIAL_SETTINGS, customStopwords: [] }}
+          onUpdateSettings={onUpdateExclude}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="jesus"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 10, vocabCount: 20, totalTokens: 100 }}
+        />
+      );
+    });
+    const multiBookToggle = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Combine Multiple Books')
+    );
+    expect(multiBookToggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(multiBookToggle?.textContent).toContain('2');
+
+    const excludeInput = container.querySelector('input[aria-label="Exclude word from analysis"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(excludeInput, 'Grace,');
+      excludeInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      excludeInput.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(onUpdateExclude).toHaveBeenCalledWith({ customStopwords: ['grace'] });
+
+    // NetworkGraph Freeze layout button reflects aria-pressed state
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [{ id: 'grace', label: 'Grace', frequency: 10, degree: 0, totalStrength: 0, cluster: 0, isFocal: true }],
+            links: [],
+            clusterCount: 1,
+          }}
+          viewMode="ego"
+          selectedWord="grace"
+          selectedPair={null}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const freezeBtn = container.querySelector('button[aria-label="Freeze layout"]') as HTMLButtonElement;
+    expect(freezeBtn.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => {
+      freezeBtn.click();
+    });
+    const resumeBtn = container.querySelector('button[aria-label="Resume layout physics"]') as HTMLButtonElement;
+    expect(resumeBtn.getAttribute('aria-pressed')).toBe('true');
+
     act(() => {
       root.unmount();
     });

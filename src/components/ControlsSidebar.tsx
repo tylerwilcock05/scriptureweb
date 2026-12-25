@@ -20,6 +20,7 @@ import {
   THEMATIC_STARTER_GROUPS,
   type AuthorBucket,
 } from '../analysis/corpusLoader';
+import { normalizeToken } from '../analysis/proximityEngine';
 import type {
   AnalysisSettings,
   ScoringMethod,
@@ -125,7 +126,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
 
   const handleAddExcludeWord = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = excludeInput.trim().toLowerCase();
+    const cleaned = normalizeToken(excludeInput);
     if (!cleaned) return;
     if (!settings.customStopwords.includes(cleaned)) {
       onUpdateSettings({
@@ -261,10 +262,18 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
         <div className="mt-2">
           <button
             type="button"
+            aria-expanded={showMultiBookPicker}
             onClick={() => setShowMultiBookPicker((v) => !v)}
             className="flex w-full items-center justify-between rounded-lg border border-[#E6DEC8] bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-[#5C5347] transition hover:border-[#B45309]/50 hover:text-[#92400E]"
           >
-            <span>Combine Multiple Books</span>
+            <span className="flex items-center gap-1.5">
+              <span>Combine Multiple Books</span>
+              {scope.startsWith('books:') && (
+                <span className="rounded-full bg-[#FEF3C7] px-1.5 py-0.2 text-[10px] font-bold text-[#92400E]">
+                  {parseBooksScope(scope).length}
+                </span>
+              )}
+            </span>
             {showMultiBookPicker ? (
               <ChevronDown className="h-3.5 w-3.5" />
             ) : (
@@ -424,6 +433,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
         <section className="mb-5 border-t border-[#ECE4D7] pt-4">
           <button
             type="button"
+            aria-expanded={showGuidedThemes}
             onClick={() => setShowGuidedThemes((v) => !v)}
             className="mb-2 flex w-full items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#7A6F61] hover:text-[#1F1C18]"
           >

@@ -1039,6 +1039,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           onClick={() => setIsPaused((p) => !p)}
           title={isPaused ? 'Resume layout physics' : 'Freeze layout'}
           aria-label={isPaused ? 'Resume layout physics' : 'Freeze layout'}
+          aria-pressed={isPaused}
           className="rounded-lg p-2 text-[#5C5347] transition hover:bg-[#F3ECE0] hover:text-[#1F1C18]"
         >
           {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
