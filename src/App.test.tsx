@@ -82,6 +82,18 @@ describe('App full DOM render with KJV New Testament', () => {
     expect(container.textContent).toContain('Scripture Web');
     expect(container.textContent).not.toContain('Something went wrong');
 
+    // Re-centering on a neighbor creates a capitalized word-history breadcrumb and allows stepping back
+    await act(async () => {
+      nodeEls[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    });
+    const backToJesus = container.querySelector('button[title="Back to Jesus"]') as HTMLButtonElement | null;
+    expect(backToJesus).not.toBeNull();
+    expect(backToJesus?.textContent).toContain('Jesus');
+    await act(async () => {
+      backToJesus!.click();
+    });
+    expect(container.querySelector('button[title="Back to Jesus"]')).toBeNull();
+
     // Click "Thematic Map" and verify Thematic Clusters legend renders
     const buttons = () => Array.from(container.querySelectorAll('button'));
     const thematicBtn = buttons().find((b) => b.textContent?.includes('Thematic Map'));

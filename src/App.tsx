@@ -392,7 +392,24 @@ export function App() {
     setIncludeCrossLinks(DEFAULT_INCLUDE_CROSS_LINKS);
   };
 
+  const pruneSelectionForStopwords = (stoppedWords: Set<string>) => {
+    if (triadWord && stoppedWords.has(triadWord)) {
+      setTriadWord(null);
+    }
+    if (selectedPair && (stoppedWords.has(selectedPair[0]) || stoppedWords.has(selectedPair[1]))) {
+      setSelectedPair(null);
+      setTriadWord(null);
+    }
+    if (selectedWord && stoppedWords.has(selectedWord) && selectedWord !== effectiveFocalWord) {
+      setSelectedWord(effectiveFocalWord);
+    }
+    setWordHistory((prev) => prev.filter((w) => !stoppedWords.has(w)));
+  };
+
   const handleUpdateSettings = (patch: Partial<AnalysisSettings>) => {
+    if (patch.customStopwords && patch.customStopwords.length > 0) {
+      pruneSelectionForStopwords(new Set(patch.customStopwords));
+    }
     setSettings((prev) => ({ ...prev, ...patch }));
   };
 
@@ -550,16 +567,7 @@ export function App() {
         ? prev
         : { ...prev, customStopwords: [...prev.customStopwords, norm] }
     );
-    if (triadWord === norm) {
-      setTriadWord(null);
-    }
-    if (selectedPair && (selectedPair[0] === norm || selectedPair[1] === norm)) {
-      setSelectedPair(null);
-      setTriadWord(null);
-    }
-    if (selectedWord === norm && norm !== effectiveFocalWord) {
-      setSelectedWord(effectiveFocalWord);
-    }
+    pruneSelectionForStopwords(new Set([norm]));
   };
 
   const boundedSearchIdx =
@@ -1107,30 +1115,40 @@ export function App() {
               topLeftOverlay={
                 viewMode === 'ego' || activeAuthorOption ? (
                   <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-[#E5DDD0] bg-white/92 px-3.5 py-1.5 text-xs shadow-sm backdrop-blur-sm">
-                    {viewMode === 'ego' && wordHistory.length > 0 && (
-                      <>
-                        {wordHistory.length > 3 && (
-                          <span className="text-[11px] text-[#A49888]">…</span>
-                        )}
-                        {wordHistory.slice(-3).map((histWord, relIdx) => {
-                          const absIdx = Math.max(0, wordHistory.length - 3) + relIdx;
-                          return (
-                            <React.Fragment key={`${absIdx}-${histWord}`}>
-                              <button
-                                type="button"
-                                onClick={() => handleGoBackToHistoryIndex(absIdx)}
-                                title={`Back to ${histWord}`}
-                                className="inline-flex items-center gap-1 rounded-full bg-[#F5EFE4] px-2 py-0.5 text-[11px] font-semibold text-[#5C5347] transition hover:bg-[#FEF3C7] hover:text-[#92400E]"
-                              >
-                                {relIdx === 0 && <ArrowLeft className="h-3 w-3" />}
-                                {histWord}
-                              </button>
-                              <span className="text-[#D4CBB8]">→</span>
-                            </React.Fragment>
-                          );
-                        })}
-                      </>
-                    )}
+                    {viewMode === 'ego' && (() => {
+                      const validHistory = wordHistory
+                        .map((histWord, absIdx) => ({ histWord, absIdx }))
+                        .filter(
+                          ({ histWord }) =>
+                            histWord !== effectiveFocalWord &&
+                            (vocabByWord.size === 0 || vocabByWord.has(histWord))
+                        );
+                      if (validHistory.length === 0) return null;
+                      return (
+                        <>
+                          {validHistory.length > 3 && (
+                            <span className="text-[11px] text-[#A49888]">…</span>
+                          )}
+                          {validHistory.slice(-3).map(({ histWord, absIdx }, relIdx) => {
+                            const displayHist = vocabByWord.get(histWord)?.displayWord ?? histWord;
+                            return (
+                              <React.Fragment key={`${absIdx}-${histWord}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleGoBackToHistoryIndex(absIdx)}
+                                  title={`Back to ${displayHist}`}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#F5EFE4] px-2 py-0.5 text-[11px] font-semibold text-[#5C5347] transition hover:bg-[#FEF3C7] hover:text-[#92400E]"
+                                >
+                                  {relIdx === 0 && <ArrowLeft className="h-3 w-3" />}
+                                  {displayHist}
+                                </button>
+                                <span className="text-[#D4CBB8]">→</span>
+                              </React.Fragment>
+                            );
+                          })}
+                        </>
+                      );
+                    })()}
                     {viewMode === 'ego' && effectiveFocalWord && (
                       <>
                         <span className="text-[#8E8273]">Centered on</span>
