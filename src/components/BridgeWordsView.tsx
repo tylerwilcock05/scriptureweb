@@ -593,11 +593,27 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
           )
         ) : (
           <div className="overflow-hidden rounded-2xl border border-[#E6DEC8] bg-white p-4 shadow-2xs">
-            <div className="mb-2 flex items-center justify-between text-[11px] text-[#7A6F61]">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7A6F61]">
               <span className="font-semibold uppercase tracking-wider">
                 Proximity Bridge Flow
               </span>
-              <span>Click any connecting line to read matching verses</span>
+              {(() => {
+                const hoveredItem = hoveredBridge
+                  ? diagramBridges.find((item) => item.word === hoveredBridge)
+                  : undefined;
+                if (!hoveredItem) {
+                  return <span>Click any connecting line to read matching verses</span>;
+                }
+                return (
+                  <span className="font-medium text-[#4A4238]">
+                    <strong>{hoveredItem.displayWord}</strong>: {displayA}{' '}
+                    {hoveredItem.countWithA}× · {displayB} {hoveredItem.countWithB}×
+                    {hoveredItem.sharedVerseCount > 0
+                      ? ` · All 3 in ${hoveredItem.sharedVerseCount}`
+                      : ''}
+                  </span>
+                );
+              })()}
             </div>
             <svg
               ref={svgRef}
@@ -618,17 +634,19 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                 const pillWidth = Math.max(116, Math.min(220, b.displayWord.length * 7.8 + 26));
                 const halfPill = pillWidth / 2;
 
+                const pathA = `M ${leftX + radiusA} ${centerY} C ${leftX + 145} ${centerY}, ${midX - halfPill - 75} ${y}, ${midX - halfPill - 2} ${y}`;
+                const pathB = `M ${midX + halfPill + 2} ${y} C ${midX + halfPill + 75} ${y}, ${rightX - 145} ${centerY}, ${rightX - radiusB} ${centerY}`;
+
                 return (
                   <g
                     key={b.word}
                     style={{ opacity: dimmed ? 0.28 : 1, transition: 'opacity 140ms' }}
                   >
                     <path
-                      d={`M ${leftX + radiusA} ${centerY} C ${leftX + 145} ${centerY}, ${midX - halfPill - 75} ${y}, ${midX - halfPill - 2} ${y}`}
+                      d={pathA}
                       fill="none"
-                      stroke="#D97706"
-                      strokeWidth={wA}
-                      strokeOpacity={isHovered ? 0.9 : 0.48}
+                      stroke="transparent"
+                      strokeWidth={14}
                       role="button"
                       tabIndex={0}
                       aria-label={`Inspect passages linking ${displayA} and ${b.displayWord} (${b.countWithA} times)`}
@@ -643,11 +661,18 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                       }
                     />
                     <path
-                      d={`M ${midX + halfPill + 2} ${y} C ${midX + halfPill + 75} ${y}, ${rightX - 145} ${centerY}, ${rightX - radiusB} ${centerY}`}
+                      d={pathA}
                       fill="none"
-                      stroke="#355C7D"
-                      strokeWidth={wB}
+                      stroke="#D97706"
+                      strokeWidth={wA}
                       strokeOpacity={isHovered ? 0.9 : 0.48}
+                      className="pointer-events-none"
+                    />
+                    <path
+                      d={pathB}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={14}
                       role="button"
                       tabIndex={0}
                       aria-label={`Inspect passages linking ${b.displayWord} and ${displayB} (${b.countWithB} times)`}
@@ -660,6 +685,14 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                       onKeyDown={(e) =>
                         handleSvgKeyActivate(e, () => onInspectBridgeLink(b.word, wordB))
                       }
+                    />
+                    <path
+                      d={pathB}
+                      fill="none"
+                      stroke="#355C7D"
+                      strokeWidth={wB}
+                      strokeOpacity={isHovered ? 0.9 : 0.48}
+                      className="pointer-events-none"
                     />
 
                     <g

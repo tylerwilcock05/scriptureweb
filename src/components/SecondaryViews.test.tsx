@@ -2079,6 +2079,88 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(onUpdateSettings).toHaveBeenCalledWith({ customStopwords: [] });
 
+    // Single-word Passages header shows active Author badge and All authors reset action
+    const onClearAuthorFilter = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 1, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          activeAuthorName="Paul"
+          onClearAuthorFilter={onClearAuthorFilter}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('Author: Paul');
+    const allAuthorsBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'All authors'
+    );
+    expect(allAuthorsBtn).toBeDefined();
+    await act(async () => {
+      allAuthorsBtn!.click();
+    });
+    expect(onClearAuthorFilter).toHaveBeenCalledTimes(1);
+
+    // BridgeWordsView SVG diagram renders 14px hit targets and updates header stats on focus
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[]}
+          bridges={[
+            {
+              word: 'spirit',
+              displayWord: 'Spirit',
+              frequency: 30,
+              countWithA: 7,
+              countWithB: 5,
+              avgDistToA: 2.1,
+              avgDistToB: 2.4,
+              scoreToA: 10,
+              scoreToB: 8,
+              bridgeScore: 9,
+              sharedVerseCount: 3,
+            },
+          ]}
+          wordA="grace"
+          wordB="peace"
+          displayA="Grace"
+          displayB="Peace"
+          hasA={true}
+          hasB={true}
+          onChangePair={() => {}}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    const hitPath = container.querySelector('svg path[stroke="transparent"][stroke-width="14"]') as SVGElement | null;
+    expect(hitPath).not.toBeNull();
+    await act(async () => {
+      hitPath!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    });
+    expect(container.textContent).toContain('Spirit: Grace 7× · Peace 5× · All 3 in 3');
+
     act(() => {
       root.unmount();
     });

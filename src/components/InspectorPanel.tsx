@@ -454,6 +454,24 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   const maxBookCount = Math.max(1, ...Object.values(bookCounts));
 
+  const renderActiveAuthorBadge = () =>
+    activeAuthorName ? (
+      <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-[#FAF5EC] px-2.5 py-1 text-[11px]">
+        <span className="font-medium text-[#78350F]">
+          Author: <strong>{activeAuthorName}</strong>
+        </span>
+        {onClearAuthorFilter && (
+          <button
+            type="button"
+            onClick={onClearAuthorFilter}
+            className="font-semibold text-[#B45309] hover:underline"
+          >
+            All authors
+          </button>
+        )}
+      </div>
+    ) : null;
+
   const renderPassagesExportControls = () =>
     matches.length > 0 ? (
       <div className="flex items-center gap-1.5">
@@ -762,22 +780,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </>
                   )}
                 </div>
-                {activeAuthorName && (
-                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-[#FAF5EC] px-2.5 py-1 text-[11px]">
-                    <span className="font-medium text-[#78350F]">
-                      Author: <strong>{activeAuthorName}</strong>
-                    </span>
-                    {onClearAuthorFilter && (
-                      <button
-                        type="button"
-                        onClick={onClearAuthorFilter}
-                        className="font-semibold text-[#B45309] hover:underline"
-                      >
-                        All authors
-                      </button>
-                    )}
-                  </div>
-                )}
+                {renderActiveAuthorBadge()}
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <p className="text-[11px] text-[#7A6F61]">
                     {passageSort === 'canonical'
@@ -834,6 +837,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </button>
                   )}
                 </div>
+                {renderActiveAuthorBadge()}
               </div>
             ) : null}
 
