@@ -871,7 +871,11 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     <select
                       aria-label="Compare Author A"
                       value={diffResult.cardA.bucket.id}
-                      onChange={(e) => updateDiffPair(e.target.value, diffAuthorBId)}
+                      onChange={(e) => {
+                        const nextA = e.target.value;
+                        const curB = diffResult.cardB.bucket.id;
+                        updateDiffPair(nextA, nextA === curB ? diffResult.cardA.bucket.id : curB);
+                      }}
                       className="rounded-xl border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-xs font-semibold text-[#78350F] focus:border-[#B45309] focus:outline-none"
                     >
                       {renderCompareAuthorOptions(activeBuckets)}
@@ -893,7 +897,11 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     <select
                       aria-label="Compare Author B"
                       value={diffResult.cardB.bucket.id}
-                      onChange={(e) => updateDiffPair(diffAuthorAId, e.target.value)}
+                      onChange={(e) => {
+                        const nextB = e.target.value;
+                        const curA = diffResult.cardA.bucket.id;
+                        updateDiffPair(nextB === curA ? diffResult.cardB.bucket.id : curA, nextB);
+                      }}
                       className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#1E3A8A] focus:border-[#355C7D] focus:outline-none"
                     >
                       {renderCompareAuthorOptions(activeBuckets)}

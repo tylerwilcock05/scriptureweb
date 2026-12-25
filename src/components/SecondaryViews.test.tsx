@@ -2326,6 +2326,81 @@ describe('Secondary components, worker comparison, and data hook', () => {
     const resumeBtn = container.querySelector('button[aria-label="Resume layout physics"]') as HTMLButtonElement;
     expect(resumeBtn.getAttribute('aria-pressed')).toBe('true');
 
+    // ControlsSidebar marks theme pills absent from availableWords as disabled
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="all"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={BASE_INITIAL_SETTINGS}
+          onUpdateSettings={() => {}}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          availableWords={new Set(['jesus', 'christ'])}
+          focalWord="jesus"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 10, vocabCount: 2, totalTokens: 20 }}
+        />
+      );
+    });
+    const jesusPill = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Jesus');
+    const redeemerPill = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Redeemer'
+    );
+    expect(jesusPill?.disabled).toBe(false);
+    expect(redeemerPill?.disabled).toBe(true);
+    expect(redeemerPill?.getAttribute('title')).toContain('does not appear');
+
+    // Compare Two keeps displayed Author A/B when off-scope stale IDs were passed
+    const onChangeDiffAuthors = vi.fn();
+    const padPaul = Array.from({ length: 12 }, () => 'grace faith peace').join(' ');
+    const padJames = Array.from({ length: 12 }, () => 'faith works truth').join(' ');
+    const padMatt = Array.from({ length: 12 }, () => 'kingdom heaven mercy').join(' ');
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [[padPaul]] },
+            { name: 'James', abbrev: 'Jas', chapters: [[padJames]] },
+            { name: 'Matthew', abbrev: 'Mat', chapters: [[padMatt]] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="faith"
+          bibleAuthors={{
+            writers: ['Paul', 'James', 'Matthew'],
+            chapters: { Romans: ['Paul'], James: ['James'], Matthew: ['Matthew'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="diff"
+          minAuthorWords={0}
+          diffAuthorAId="bom:Nephi (Son of Lehi)"
+          diffAuthorBId="bom:Jacob"
+          onChangeDiffAuthors={onChangeDiffAuthors}
+        />
+      );
+    });
+    const selectB = container.querySelector('select[aria-label="Compare Author B"]') as HTMLSelectElement;
+    expect(selectB.value).toBe('bible:James');
+    await act(async () => {
+      selectB.value = 'bible:Matthew';
+      selectB.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(onChangeDiffAuthors).toHaveBeenCalledWith('bible:Paul', 'bible:Matthew');
+
     act(() => {
       root.unmount();
     });

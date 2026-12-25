@@ -355,6 +355,14 @@ export function App() {
     [searchQuery, vocabulary]
   );
 
+  const availableThemeWords = useMemo(() => {
+    if (vocabulary.length === 0) return undefined;
+    const set = new Set<string>();
+    for (const key of vocabByWord.keys()) set.add(key);
+    for (const key of variantToWord.keys()) set.add(key);
+    return set;
+  }, [vocabulary.length, vocabByWord, variantToWord]);
+
   const expectedDefaultMinFreq = defaultMinFreqForScope(scope, Boolean(selectedAuthorId));
   const hasCustomSettings =
     settings.windowSize !== BASE_INITIAL_SETTINGS.windowSize ||
@@ -988,6 +996,7 @@ export function App() {
             includeCrossLinks={includeCrossLinks}
             onToggleCrossLinks={setIncludeCrossLinks}
             suggestedWords={suggestedWords}
+            availableWords={availableThemeWords}
             focalWord={effectiveFocalWord}
             onSelectSuggestedWord={(word) => {
               handleFocusWord(word);

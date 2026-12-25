@@ -48,6 +48,7 @@ interface ControlsSidebarProps {
   includeCrossLinks: boolean;
   onToggleCrossLinks: (val: boolean) => void;
   suggestedWords: WordEntry[];
+  availableWords?: Set<string>;
   focalWord: string;
   onSelectSuggestedWord: (word: string) => void;
   corpusStats: {
@@ -98,6 +99,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
   includeCrossLinks,
   onToggleCrossLinks,
   suggestedWords,
+  availableWords,
   focalWord,
   onSelectSuggestedWord,
   corpusStats,
@@ -471,15 +473,24 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
               <div className="flex flex-wrap gap-1.5">
                 {activeThemeGroup.words.map((item) => {
                   const isActive = viewMode !== 'global' && focalWord === item.word;
+                  const isAvailable = !availableWords || availableWords.has(item.word);
                   return (
                     <button
                       key={item.word}
                       type="button"
+                      disabled={!isAvailable}
+                      title={
+                        isAvailable
+                          ? undefined
+                          : `${item.label} does not appear in the current selection`
+                      }
                       onClick={() => onSelectSuggestedWord(item.word)}
                       className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
-                        isActive
-                          ? 'bg-[#B45309] text-white shadow-xs'
-                          : 'border border-[#E5DDD0] bg-white text-[#4A4238] hover:border-[#B45309]/50 hover:bg-[#FEF3C7]/50'
+                        !isAvailable
+                          ? 'cursor-not-allowed border border-[#EFE8DC] bg-[#FBF9F5] text-[#B8AE9E]'
+                          : isActive
+                            ? 'bg-[#B45309] text-white shadow-xs'
+                            : 'border border-[#E5DDD0] bg-white text-[#4A4238] hover:border-[#B45309]/50 hover:bg-[#FEF3C7]/50'
                       }`}
                     >
                       {item.label}
