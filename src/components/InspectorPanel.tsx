@@ -360,6 +360,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     const entry = vocabulary.find((v) => v.word === selectedWord);
     return (entry?.variants ?? []).filter((v) => v !== selectedWord);
   }, [selectedWord, vocabulary]);
+  const focalDisplayWord = useMemo(() => {
+    if (!focalWord) return '';
+    return vocabulary.find((v) => v.word === focalWord)?.displayWord ?? focalWord;
+  }, [focalWord, vocabulary]);
 
   const savedIds = new Set(journalEntries.map((e) => e.id));
   const currentPairJournalId = selectedPair
@@ -626,6 +630,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     )}
                   </div>
                 )}
+                {renderActiveAuthorBadge()}
                 {selectedWordFreq > 0 && (
                   <div className="mt-2 flex justify-end">
                     <button
@@ -833,7 +838,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       onClick={() => onSelectPair(focalWord, selectedWord)}
                       className="text-[11px] font-semibold text-[#B45309] hover:underline"
                     >
-                      Pair with “{focalWord}”
+                      Pair with “{focalDisplayWord}”
                     </button>
                   )}
                 </div>
@@ -931,6 +936,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         key={book.name}
                         type="button"
                         disabled={count === 0}
+                        aria-pressed={isActive}
                         aria-label={`${book.name}: ${count} ${count === 1 ? 'match' : 'matches'}`}
                         title={`${book.name}: ${count} ${count === 1 ? 'match' : 'matches'}`}
                         onMouseEnter={() => setHoveredBook(book.name)}
@@ -1549,7 +1555,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </h2>
                 <p className="text-[11px] text-[#7A6F61]">
                   {chapterVerses.length} {chapterVerses.length === 1 ? 'verse' : 'verses'}
-                  {readingChapter.startVerse ? ` · Highlighting v. ${readingChapter.startVerse}` : ''}
+                  {readingChapter.startVerse
+                    ? readingChapter.endVerse && readingChapter.endVerse > readingChapter.startVerse
+                      ? ` · Highlighting vv. ${readingChapter.startVerse}–${readingChapter.endVerse}`
+                      : ` · Highlighting v. ${readingChapter.startVerse}`
+                    : ''}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">

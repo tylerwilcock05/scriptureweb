@@ -2161,6 +2161,102 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(container.textContent).toContain('Spirit: Grace 7× · Peace 5× · All 3 in 3');
 
+    // InspectorPanel Related tab author badge, capitalized Pair with, aria-pressed book bar, and vv. X-Y chapter subtitle
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="jesus"
+          isFocalWord={false}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[{ id: 0, word: 'jesus', displayWord: 'Jesus', frequency: 25 }]}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          activeAuthorName="Paul"
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('Author: Paul');
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [['For by grace are ye saved.', 'And through faith in Jesus.']] },
+          ]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="jesus"
+          isFocalWord={false}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[{ id: 0, word: 'jesus', displayWord: 'Jesus', frequency: 25 }]}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { Romans: 1 },
+            matches: [
+              {
+                segmentId: 'Romans:1:1..2',
+                reference: 'Romans 1:1–2',
+                bookName: 'Romans',
+                chapter: 1,
+                verse: 1,
+                endChapter: 1,
+                endVerse: 2,
+                text: 'For by grace are ye saved. And through faith in Jesus.',
+                minDistance: 2,
+                occurrences: [],
+                highlights: [],
+              },
+            ],
+          }}
+          bookFilter="Romans"
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('Pair with “Jesus”');
+    const romansBar = container.querySelector('button[aria-label="Romans: 1 match"]');
+    expect(romansBar?.getAttribute('aria-pressed')).toBe('true');
+
+    const fullChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    await act(async () => {
+      fullChapterBtn!.click();
+    });
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Highlighting vv. 1–2');
+
     act(() => {
       root.unmount();
     });
