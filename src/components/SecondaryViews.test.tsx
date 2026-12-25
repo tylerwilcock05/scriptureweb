@@ -2360,11 +2360,41 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(redeemerPill?.disabled).toBe(true);
     expect(redeemerPill?.getAttribute('title')).toContain('does not appear');
 
-    // Compare Two keeps displayed Author A/B when off-scope stale IDs were passed
+    // Compare Two preserves off-scope diff pair when browsing grid mode, and resolves cleanly in diff mode
     const onChangeDiffAuthors = vi.fn();
     const padPaul = Array.from({ length: 12 }, () => 'grace faith peace').join(' ');
     const padJames = Array.from({ length: 12 }, () => 'faith works truth').join(' ');
     const padMatt = Array.from({ length: 12 }, () => 'kingdom heaven mercy').join(' ');
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [[padPaul]] },
+            { name: 'James', abbrev: 'Jas', chapters: [[padJames]] },
+            { name: 'Matthew', abbrev: 'Mat', chapters: [[padMatt]] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="faith"
+          bibleAuthors={{
+            writers: ['Paul', 'James', 'Matthew'],
+            chapters: { Romans: ['Paul'], James: ['James'], Matthew: ['Matthew'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+          minAuthorWords={0}
+          diffAuthorAId="bom:Nephi (Son of Lehi)"
+          diffAuthorBId="bom:Jacob"
+          onChangeDiffAuthors={onChangeDiffAuthors}
+        />
+      );
+    });
+    expect(onChangeDiffAuthors).not.toHaveBeenCalled();
+
     await act(async () => {
       root.render(
         <WritersComparisonView
@@ -2399,7 +2429,7 @@ describe('Secondary components, worker comparison, and data hook', () => {
       selectB.value = 'bible:Matthew';
       selectB.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    expect(onChangeDiffAuthors).toHaveBeenCalledWith('bible:Paul', 'bible:Matthew');
+    expect(onChangeDiffAuthors).toHaveBeenLastCalledWith('bible:Paul', 'bible:Matthew');
 
     act(() => {
       root.unmount();

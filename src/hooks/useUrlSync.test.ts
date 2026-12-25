@@ -218,4 +218,50 @@ describe('useUrlSync and URL state persistence', () => {
       root.unmount();
     });
   });
+
+  it('persists and restores excludeStopwords, excludeArchaicStopwords, and excludeNarrativePass in URL', () => {
+    window.history.replaceState(null, '', '/?stop=0&archaic=0&pass=0');
+    const parsed = readInitialUrlState();
+    expect(parsed.settings.excludeStopwords).toBe(false);
+    expect(parsed.settings.excludeArchaicStopwords).toBe(false);
+    expect(parsed.settings.excludeNarrativePass).toBe(false);
+
+    function StopwordHarness({ customStop }: { customStop: boolean }) {
+      useUrlSync({
+        viewMode: 'ego',
+        focalWord: 'grace',
+        scope: 'all',
+        authorId: null,
+        bridgeA: 'grace',
+        bridgeB: 'peace',
+        bomAuthorMode: 'speakers',
+        settings: {
+          ...BASE_INITIAL_SETTINGS,
+          excludeStopwords: customStop,
+          excludeArchaicStopwords: customStop,
+          excludeNarrativePass: customStop,
+        },
+      });
+      return null;
+    }
+
+    const root = createRoot(container);
+    act(() => {
+      root.render(React.createElement(StopwordHarness, { customStop: false }));
+    });
+    expect(window.location.search).toContain('stop=0');
+    expect(window.location.search).toContain('archaic=0');
+    expect(window.location.search).toContain('pass=0');
+
+    act(() => {
+      root.render(React.createElement(StopwordHarness, { customStop: true }));
+    });
+    expect(window.location.search).not.toContain('stop=');
+    expect(window.location.search).not.toContain('archaic=');
+    expect(window.location.search).not.toContain('pass=');
+
+    act(() => {
+      root.unmount();
+    });
+  });
 });

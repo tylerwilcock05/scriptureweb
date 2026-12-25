@@ -324,6 +324,9 @@ export function readInitialUrlState(): InitialStudyState {
     merged.groupKeyPhrases = parseBoolParam('phrases', merged.groupKeyPhrases);
     merged.deduplicateBomIsaiah = parseBoolParam('dedup', merged.deduplicateBomIsaiah);
     merged.respectBoundaries = parseBoolParam('bounds', merged.respectBoundaries);
+    merged.excludeStopwords = parseBoolParam('stop', merged.excludeStopwords);
+    merged.excludeArchaicStopwords = parseBoolParam('archaic', merged.excludeArchaicStopwords);
+    merged.excludeNarrativePass = parseBoolParam('pass', merged.excludeNarrativePass);
 
     const rawExclude = params.get('exclude');
     if (rawExclude !== null) {
@@ -504,6 +507,21 @@ export function useUrlSync(state: UrlSyncState) {
         'bounds',
         settings.respectBoundaries ? '1' : '0',
         settings.respectBoundaries === BASE_INITIAL_SETTINGS.respectBoundaries
+      );
+      setOrDelete(
+        'stop',
+        settings.excludeStopwords ? '1' : '0',
+        settings.excludeStopwords === BASE_INITIAL_SETTINGS.excludeStopwords
+      );
+      setOrDelete(
+        'archaic',
+        settings.excludeArchaicStopwords ? '1' : '0',
+        settings.excludeArchaicStopwords === BASE_INITIAL_SETTINGS.excludeArchaicStopwords
+      );
+      setOrDelete(
+        'pass',
+        settings.excludeNarrativePass ? '1' : '0',
+        settings.excludeNarrativePass === BASE_INITIAL_SETTINGS.excludeNarrativePass
       );
       setOrDelete(
         'exclude',

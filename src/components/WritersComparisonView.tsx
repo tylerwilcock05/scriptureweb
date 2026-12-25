@@ -350,9 +350,9 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   }, [activeBuckets]);
 
   useEffect(() => {
-    if (activeBuckets.length < 2) return;
+    if (compareMode !== 'diff' || activeBuckets.length < 2) return;
     const ids = new Set(activeBuckets.map((b) => b.id));
-    if (!ids.has(diffAuthorAId) || !ids.has(diffAuthorBId)) {
+    if (!ids.has(diffAuthorAId) || !ids.has(diffAuthorBId) || diffAuthorAId === diffAuthorBId) {
       if (availableDiffPresets.length > 0) {
         updateDiffPair(availableDiffPresets[0].idA, availableDiffPresets[0].idB);
       } else {
@@ -360,7 +360,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBuckets, availableDiffPresets, diffAuthorAId, diffAuthorBId]);
+  }, [compareMode, activeBuckets, availableDiffPresets, diffAuthorAId, diffAuthorBId]);
 
   const resolvedDiffPair = useMemo<[string, string] | null>(() => {
     if (compareMode !== 'diff' || activeBuckets.length < 2) return null;
