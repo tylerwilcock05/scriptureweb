@@ -96,6 +96,18 @@ export function formatPassagesMarkdown(heading: string, matches: EvidenceMatch[]
   return lines.join('\n');
 }
 
+/** Formats a full chapter cleanly with verse numbers for clipboard export. */
+function formatChapterClipboard(
+  bookName: string,
+  chapter: number,
+  verses: Array<{ verse: number; text: string }>
+): string {
+  return [
+    `${bookName} ${chapter}`,
+    ...verses.map((v) => `${v.verse} ${v.text}`),
+  ].join('\n');
+}
+
 /** Formats a single Study Journal entry cleanly for clipboard copy. */
 function formatJournalEntryClipboard(entry: JournalEntry): string {
   const parts = [entry.reference];
@@ -521,6 +533,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       <div className="flex border-b border-[#E6DEC8] bg-white/70 px-2 pt-2.5">
         <button
           type="button"
+          aria-pressed={activeTab === 'related'}
           onClick={() => onChangeTab('related')}
           className={`flex flex-1 items-center justify-center gap-1 border-b-2 pb-2.5 text-xs font-semibold transition ${
             activeTab === 'related'
@@ -533,6 +546,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </button>
         <button
           type="button"
+          aria-pressed={activeTab === 'passages'}
           onClick={() => onChangeTab('passages')}
           className={`flex flex-1 items-center justify-center gap-1 border-b-2 pb-2.5 text-xs font-semibold transition ${
             activeTab === 'passages'
@@ -550,6 +564,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         </button>
         <button
           type="button"
+          aria-pressed={activeTab === 'journal'}
           onClick={() => onChangeTab('journal')}
           className={`flex flex-1 items-center justify-center gap-1 border-b-2 pb-2.5 text-xs font-semibold transition ${
             activeTab === 'journal'
@@ -743,6 +758,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      aria-pressed={isPairSaved}
                       onClick={() =>
                         onToggleSavePair(
                           selectedPair[0],
@@ -800,6 +816,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <div className="flex rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-0.5">
                       <button
                         type="button"
+                        aria-pressed={passageSort === 'distance'}
                         onClick={() => onChangePassageSort('distance')}
                         className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
                           passageSort === 'distance'
@@ -811,6 +828,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </button>
                       <button
                         type="button"
+                        aria-pressed={passageSort === 'canonical'}
                         onClick={() => onChangePassageSort('canonical')}
                         className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
                           passageSort === 'canonical'
@@ -1091,6 +1109,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           </button>
                           <button
                             type="button"
+                            aria-pressed={isSaved}
+                            aria-label={
+                              isSaved
+                                ? `Remove ${match.reference} bookmark`
+                                : `Bookmark ${match.reference} in Journal`
+                            }
                             onClick={() => onToggleSaveVerse(match)}
                             title={isSaved ? 'Saved in Journal' : 'Bookmark verse in Journal'}
                             className={`rounded-md p-1 transition ${
@@ -1174,6 +1198,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                           <button
                             type="button"
+                            aria-expanded={isExpanded}
                             onClick={() => toggleContext(match.segmentId)}
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#847869] transition hover:text-[#92400E]"
                           >
@@ -1567,6 +1592,36 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
+                {chapterVerses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyWithFeedback(
+                        `chapter:${readingChapter.bookName}:${readingChapter.chapter}`,
+                        formatChapterClipboard(
+                          readingChapter.bookName,
+                          readingChapter.chapter,
+                          chapterVerses
+                        )
+                      )
+                    }
+                    title={`Copy ${readingChapter.bookName} ${readingChapter.chapter}`}
+                    aria-label={`Copy ${readingChapter.bookName} ${readingChapter.chapter}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                  >
+                    {copiedKey === `chapter:${readingChapter.bookName}:${readingChapter.chapter}` ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#15803D]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={!chapterAdj.prev}

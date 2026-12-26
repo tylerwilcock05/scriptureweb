@@ -2249,11 +2249,11 @@ describe('Secondary components, worker comparison, and data hook', () => {
     const romansBar = container.querySelector('button[aria-label="Romans: 1 match"]');
     expect(romansBar?.getAttribute('aria-pressed')).toBe('true');
 
-    const fullChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+    const openChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Full chapter')
     );
     await act(async () => {
-      fullChapterBtn!.click();
+      openChapterBtn!.click();
     });
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Highlighting vv. 1–2');
 
@@ -2505,6 +2505,85 @@ describe('Secondary components, worker comparison, and data hook', () => {
       b.textContent?.includes('All (1)')
     );
     expect(allFilterBtn?.getAttribute('aria-pressed')).toBe('true');
+
+    // Inspector tablist ARIA roles and Full Chapter Reader Copy button
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [['Verse one.', 'Verse two.']] },
+          ]}
+          isCustomScope={false}
+          selectedWord="verse"
+          selectedWordDisplay="Verse"
+          selectedWordFreq={2}
+          focalWord="verse"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { Romans: 1 },
+            matches: [
+              {
+                segmentId: 'Romans:1:1',
+                reference: 'Romans 1:1',
+                bookName: 'Romans',
+                chapter: 1,
+                verse: 1,
+                text: 'Verse one.',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const passagesTab = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.getAttribute('aria-pressed') === 'true' && b.textContent?.includes('Passages')
+    );
+    expect(passagesTab).toBeDefined();
+    const bookmarkBtn = container.querySelector('button[aria-label="Bookmark Romans 1:1 in Journal"]');
+    expect(bookmarkBtn?.getAttribute('aria-pressed')).toBe('false');
+    const expandContextBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Read in chapter context')
+    );
+    expect(expandContextBtn?.getAttribute('aria-expanded')).toBe('false');
+
+    const openCopyChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    await act(async () => {
+      openCopyChapterBtn!.click();
+    });
+    const copyChapterBtn = container.querySelector(
+      'button[aria-label="Copy Romans 1"]'
+    ) as HTMLButtonElement | null;
+    expect(copyChapterBtn).not.toBeNull();
+    await act(async () => {
+      copyChapterBtn!.click();
+    });
+    expect(writeText).toHaveBeenCalledWith('Romans 1\n1 Verse one.\n2 Verse two.');
 
     act(() => {
       root.unmount();
