@@ -763,6 +763,31 @@ function summarizeBookChapters(bookChapterCounts: Map<string, number>, fullBookC
   return `${parts[0]} – ${parts[parts.length - 1]} (${parts.length} books)`;
 }
 
+function resolveScopedCorpusBooks(
+  books: BibleBook[],
+  scope: ScopePreset
+): { scopedBooks: BibleBook[]; lensChapterMap: Map<string, Set<number>> | null } {
+  if (scope.startsWith('lens:')) {
+    const lens = GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5));
+    if (lens) {
+      const lensChapterMap = new Map<string, Set<number>>();
+      for (const r of lens.ranges) {
+        const set = lensChapterMap.get(r.book) ?? new Set<number>();
+        for (const ch of r.chapters) set.add(ch);
+        lensChapterMap.set(r.book, set);
+      }
+      return {
+        scopedBooks: books.filter((b) => lensChapterMap.has(b.name)),
+        lensChapterMap,
+      };
+    }
+  }
+  return {
+    scopedBooks: filterBooksByScope(books, scope),
+    lensChapterMap: null,
+  };
+}
+
 export function buildAuthorBuckets(
   books: BibleBook[],
   scope: ScopePreset,
@@ -770,24 +795,7 @@ export function buildAuthorBuckets(
   bomAuthors: BomAuthorsData | null,
   bomAuthorMode: BomAuthorMode = 'speakers'
 ): { title: string; buckets: AuthorBucket[]; hasBom: boolean } {
-  // Narrow books and chapters to match the active scope exactly
-  let scopedBooks = books;
-  let lensChapterMap: Map<string, Set<number>> | null = null;
-
-  if (scope.startsWith('lens:')) {
-    const lens = GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5));
-    if (lens) {
-      lensChapterMap = new Map<string, Set<number>>();
-      for (const r of lens.ranges) {
-        const set = lensChapterMap.get(r.book) ?? new Set<number>();
-        for (const ch of r.chapters) set.add(ch);
-        lensChapterMap.set(r.book, set);
-      }
-      scopedBooks = books.filter((b) => lensChapterMap!.has(b.name));
-    }
-  } else {
-    scopedBooks = filterBooksByScope(books, scope);
-  }
+  const { scopedBooks, lensChapterMap } = resolveScopedCorpusBooks(books, scope);
 
   const isChapterAllowed = (bookName: string, chNum: number): boolean =>
     !lensChapterMap || (lensChapterMap.get(bookName)?.has(chNum) ?? false);
@@ -1066,7 +1074,10 @@ export function buildDivisionBuckets(
   bomAuthors: BomAuthorsData | null
 ): AuthorBucket[] {
   if (scope === 'custom' || books.length === 0) return [];
-  const bookMap = new Map(books.map((b) => [b.name, b]));
+  const { scopedBooks, lensChapterMap } = resolveScopedCorpusBooks(books, scope);
+  if (scopedBooks.length === 0) return [];
+
+  const bookMap = new Map(scopedBooks.map((b) => [b.name, b]));
 
   const makeBucket = (
     id: string,
@@ -1079,7 +1090,29 @@ export function buildDivisionBuckets(
       .map((n) => bookMap.get(n))
       .filter((b): b is BibleBook => Boolean(b));
     if (selected.length === 0) return null;
-    const rawSegs = bibleBooksToSegments(selected);
+
+    const rawSegs: CorpusSegment[] = [];
+    for (const book of selected) {
+      const allowedChapters = lensChapterMap?.get(book.name);
+      for (let chIdx = 0; chIdx < book.chapters.length; chIdx++) {
+        const chapter = chIdx + 1;
+        if (allowedChapters && !allowedChapters.has(chapter)) continue;
+        const verses = book.chapters[chIdx];
+        for (let vIdx = 0; vIdx < verses.length; vIdx++) {
+          const verse = vIdx + 1;
+          rawSegs.push({
+            id: `${book.name}:${chapter}:${verse}`,
+            reference: `${book.name} ${chapter}:${verse}`,
+            bookName: book.name,
+            chapter,
+            verse,
+            text: verses[vIdx],
+          });
+        }
+      }
+    }
+    if (rawSegs.length === 0) return null;
+
     const segments = attachAuthorsToSegments(rawSegs, bibleAuthors, bomAuthors);
     const wordCountEstimate = segments.reduce(
       (sum, s) => sum + s.text.split(/\s+/).length,
@@ -1093,9 +1126,9 @@ export function buildDivisionBuckets(
   const lensVolume = scope.startsWith('lens:')
     ? GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5))?.volume
     : undefined;
-  const hasOt = books.some((b) => OT_BOOK_SET.has(b.name));
-  const hasNt = books.some((b) => NT_BOOK_SET.has(b.name));
-  const hasBom = books.some((b) => BOM_BOOK_SET.has(b.name));
+  const hasOt = scopedBooks.some((b) => OT_BOOK_SET.has(b.name));
+  const hasNt = scopedBooks.some((b) => NT_BOOK_SET.has(b.name));
+  const hasBom = scopedBooks.some((b) => BOM_BOOK_SET.has(b.name));
 
   if (scope === 'bible-bom' || ((hasOt || hasNt) && hasBom)) {
     specs = [

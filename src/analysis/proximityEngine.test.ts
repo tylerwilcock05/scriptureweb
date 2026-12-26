@@ -745,6 +745,31 @@ describe('UI and worker helpers', () => {
       'Old Testament',
       'Book of Mormon',
     ]);
+    // Scoped divisions respect single-book and study-lens chapter subsets strictly
+    const lensBooks: BibleBook[] = [
+      {
+        name: 'Matthew',
+        abbrev: 'Matt',
+        chapters: Array.from({ length: 28 }, (_, i) => [`Matt chapter ${i + 1}`]),
+      },
+      {
+        name: '1 Corinthians',
+        abbrev: '1Cor',
+        chapters: Array.from({ length: 16 }, (_, i) => [`1Cor chapter ${i + 1}`]),
+      },
+      {
+        name: 'Romans',
+        abbrev: 'Rom',
+        chapters: [['Romans 1 grace']],
+      },
+    ];
+    expect(buildDivisionBuckets(lensBooks, 'book:Romans', null, null).map((d) => d.name)).toEqual([
+      'Pauline Epistles',
+    ]);
+    const resDivs = buildDivisionBuckets(lensBooks, 'lens:resurrection', null, null);
+    expect(resDivs.map((d) => d.name)).toEqual(['The Gospels', 'Pauline Epistles']);
+    expect(resDivs[0].segments.map((s) => s.chapter)).toEqual([28]);
+    expect(resDivs[1].segments.map((s) => s.chapter)).toEqual([15]);
     expect(buildAuthorBuckets(combinedBooks, 'books:Genesis,1 Nephi', null, null).title).toBe(
       'Compare Bible & Book of Mormon Authors'
     );
