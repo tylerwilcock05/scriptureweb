@@ -2585,6 +2585,126 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(writeText).toHaveBeenCalledWith('Romans 1\n1 Verse one.\n2 Verse two.');
 
+    // Related tab Copy button & empty-state Lower minimum action + ControlsSidebar lens aria-pressed
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={12}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[
+            {
+              word: 'peace',
+              displayWord: 'Peace',
+              frequency: 10,
+              cooccurrenceCount: 6,
+              distanceWeightedScore: 3,
+              pmiScore: 1,
+              score: 3,
+              avgDistance: 2.5,
+            },
+          ]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const copyRelatedBtn = container.querySelector('button[aria-label="Copy related words"]') as HTMLButtonElement | null;
+    expect(copyRelatedBtn).not.toBeNull();
+    await act(async () => {
+      copyRelatedBtn!.click();
+    });
+    expect(writeText).toHaveBeenLastCalledWith(
+      '# Closest Related Words: Grace (12×)\n\n1. **Peace** — 6× (avg 2.5 wds)\n'
+    );
+
+    const onLowerMin = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={2}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+          minWordFreq={5}
+          onLowerMinFreq={onLowerMin}
+        />
+      );
+    });
+    const lowerBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Lower minimum from 5× to 1×')
+    );
+    expect(lowerBtn).toBeDefined();
+    await act(async () => {
+      lowerBtn!.click();
+    });
+    expect(onLowerMin).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="lens:sermon-mount"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={BASE_INITIAL_SETTINGS}
+          onUpdateSettings={() => {}}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="father"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 111, vocabCount: 50, totalTokens: 500 }}
+        />
+      );
+    });
+    const sermonLensBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Sermon on the Mount')
+    );
+    expect(sermonLensBtn?.getAttribute('aria-pressed')).toBe('true');
+
     act(() => {
       root.unmount();
     });

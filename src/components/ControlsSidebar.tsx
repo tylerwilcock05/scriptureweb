@@ -296,6 +296,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                     <button
                       key={set.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         setMultiBooksSelected(set.books);
                         onChangeScope(targetScope, set.suggestedWord);
@@ -526,6 +527,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                               <button
                                 key={lens.id}
                                 type="button"
+                                aria-pressed={isActive}
                                 onClick={() =>
                                   onChangeScope(
                                     isActive ? 'all' : `lens:${lens.id}`,
@@ -570,6 +572,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                 <button
                   key={entry.word}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => onSelectSuggestedWord(entry.word)}
                   className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                     isActive

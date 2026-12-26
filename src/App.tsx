@@ -1233,6 +1233,8 @@ export function App() {
             onChangePassageSort={setPassageSort}
             passageQuery={passageQuery}
             onChangePassageQuery={setPassageQuery}
+            minWordFreq={settings.minWordFreq}
+            onLowerMinFreq={() => handleUpdateSettings({ minWordFreq: 1 })}
             onExcludeWord={handleExcludeWord}
           />
         </div>

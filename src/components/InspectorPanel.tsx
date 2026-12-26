@@ -80,6 +80,8 @@ interface InspectorPanelProps {
   onChangePassageSort?: (mode: PassageSortMode) => void;
   passageQuery?: string;
   onChangePassageQuery?: (q: string) => void;
+  minWordFreq?: number;
+  onLowerMinFreq?: () => void;
   onExcludeWord?: (word: string) => void;
 }
 
@@ -105,6 +107,23 @@ function formatChapterClipboard(
   return [
     `${bookName} ${chapter}`,
     ...verses.map((v) => `${v.verse} ${v.text}`),
+  ].join('\n');
+}
+
+/** Formats top co-occurring companion words as readable Markdown for clipboard copy. */
+function formatRelatedWordsMarkdown(
+  wordLabel: string,
+  frequency: number,
+  related: RelatedWordItem[]
+): string {
+  return [
+    `# Closest Related Words: ${wordLabel} (${frequency.toLocaleString()}×)`,
+    '',
+    ...related.map(
+      (item, idx) =>
+        `${idx + 1}. **${item.displayWord}** — ${item.cooccurrenceCount}× (avg ${item.avgDistance.toFixed(1)} wds)`
+    ),
+    '',
   ].join('\n');
 }
 
@@ -281,6 +300,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onChangePassageSort,
   passageQuery = '',
   onChangePassageQuery,
+  minWordFreq,
+  onLowerMinFreq,
   onExcludeWord,
 }) => {
   const [expandedContextIds, setExpandedContextIds] = useState<Set<string>>(new Set());
@@ -667,16 +688,60 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 )}
               </div>
 
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7A6F61]">
                   Closest Related Words
                 </h3>
-                <span className="text-[11px] text-[#9E9384]">Click to read verses</span>
+                {relatedWords.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyWithFeedback(
+                        `related:${selectedWord}`,
+                        formatRelatedWordsMarkdown(
+                          selectedWordDisplay ?? selectedWord,
+                          selectedWordFreq,
+                          relatedWords
+                        )
+                      )
+                    }
+                    title="Copy related words as Markdown"
+                    aria-label="Copy related words"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
+                  >
+                    {copiedKey === `related:${selectedWord}` ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#15803D]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-[#9E9384]">Click to read verses</span>
+                )}
               </div>
 
               {relatedWords.length === 0 ? (
-                <div className="rounded-xl border border-[#E6DEC8] bg-white p-4 text-xs text-[#6E655A]">
-                  No co-occurring words meet the current minimum frequency filter.
+                <div className="space-y-3 rounded-xl border border-[#E6DEC8] bg-white p-4 text-xs text-[#6E655A]">
+                  <p>
+                    {minWordFreq && minWordFreq > 1
+                      ? `No co-occurring words meet the current ${minWordFreq}× minimum appearance threshold.`
+                      : 'No co-occurring words meet the current minimum frequency filter.'}
+                  </p>
+                  {minWordFreq && minWordFreq > 1 && onLowerMinFreq && (
+                    <button
+                      type="button"
+                      onClick={onLowerMinFreq}
+                      className="rounded-lg bg-[#B45309] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:bg-[#92400E]"
+                    >
+                      Lower minimum from {minWordFreq}× to 1×
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-1.5">
@@ -901,14 +966,21 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     Across the {allBooks.length} Books
                   </span>
                   {bookFilter ? (
-                    <button
-                      type="button"
-                      onClick={() => onChangeBookFilter(null)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 font-semibold text-[#92400E] hover:bg-[#FDE68A]"
-                    >
-                      {bookFilter}
-                      <X className="h-3 w-3" />
-                    </button>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {hoveredBook && hoveredBook !== bookFilter && (
+                        <span className="truncate text-[#9E9384]">
+                          {hoveredBook}: {bookCounts[hoveredBook] ?? 0}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onChangeBookFilter(null)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 font-semibold text-[#92400E] hover:bg-[#FDE68A]"
+                      >
+                        {bookFilter}
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
                   ) : (
                     <span className="truncate text-[#9E9384]">
                       {hoveredBook
