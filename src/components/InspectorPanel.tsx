@@ -448,6 +448,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     e.preventDefault();
     if (!onAddJournalNote || (!newNoteTitle.trim() && !newNoteBody.trim())) return;
     onAddJournalNote(newNoteTitle, newNoteBody);
+    if (journalKindFilter === 'verse' || journalKindFilter === 'pair') {
+      setJournalKindFilter('all');
+    }
+    setJournalQuery('');
     setNewNoteTitle('');
     setNewNoteBody('');
     setIsAddingNote(false);

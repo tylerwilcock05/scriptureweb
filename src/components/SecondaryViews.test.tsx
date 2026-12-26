@@ -2431,6 +2431,81 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(onChangeDiffAuthors).toHaveBeenLastCalledWith('bible:Paul', 'bible:Matthew');
 
+    // Compare mode toggle exposes accurate aria-pressed state
+    const compareTwoBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Compare Two'
+    );
+    expect(compareTwoBtn?.getAttribute('aria-pressed')).toBe('true');
+
+    // Saving a new Journal note clears a conflicting "Verses" category filter so the new note shows
+    const onAddJournalNote = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:Romans:1:1',
+              kind: 'verse',
+              reference: 'Romans 1:1',
+              text: 'Paul, a servant of Jesus Christ',
+              note: '',
+              createdAt: '2026-12-25T12:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onAddJournalNote={onAddJournalNote}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const versesBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Verses (1)')
+    );
+    await act(async () => {
+      versesBtn!.click();
+    });
+    expect(versesBtn?.getAttribute('aria-pressed')).toBe('true');
+    const addNoteBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Add note')
+    );
+    await act(async () => {
+      addNoteBtn!.click();
+    });
+    const noteTitleInput = container.querySelector('input[aria-label="New reflection title"]') as HTMLInputElement;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(noteTitleInput, 'Pauline Grace');
+      noteTitleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      noteTitleInput.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(onAddJournalNote).toHaveBeenCalledWith('Pauline Grace', '');
+    const allFilterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('All (1)')
+    );
+    expect(allFilterBtn?.getAttribute('aria-pressed')).toBe('true');
+
     act(() => {
       root.unmount();
     });

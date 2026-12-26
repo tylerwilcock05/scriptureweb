@@ -650,7 +650,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                       role="button"
                       tabIndex={0}
                       aria-label={`Inspect passages linking ${displayA} and ${b.displayWord} (${b.countWithA} times)`}
-                      className="cursor-pointer focus:outline-none"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B45309]"
                       onMouseEnter={() => setHoveredBridge(b.word)}
                       onMouseLeave={() => setHoveredBridge(null)}
                       onFocus={() => setHoveredBridge(b.word)}
@@ -676,7 +676,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                       role="button"
                       tabIndex={0}
                       aria-label={`Inspect passages linking ${b.displayWord} and ${displayB} (${b.countWithB} times)`}
-                      className="cursor-pointer focus:outline-none"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B45309]"
                       onMouseEnter={() => setHoveredBridge(b.word)}
                       onMouseLeave={() => setHoveredBridge(null)}
                       onFocus={() => setHoveredBridge(b.word)}
@@ -700,7 +700,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                       role="button"
                       tabIndex={0}
                       aria-label={`Focus graph on ${b.displayWord}`}
-                      className="cursor-pointer focus:outline-none"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B45309]"
                       onMouseEnter={() => setHoveredBridge(b.word)}
                       onMouseLeave={() => setHoveredBridge(null)}
                       onFocus={() => setHoveredBridge(b.word)}
@@ -739,7 +739,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                 role="button"
                 tabIndex={0}
                 aria-label={`Center graph on ${displayA}`}
-                className="cursor-pointer focus:outline-none"
+                className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B45309]"
                 onClick={() => onFocusWordInGraph(wordA)}
                 onKeyDown={(e) => handleSvgKeyActivate(e, () => onFocusWordInGraph(wordA))}
               >
@@ -752,7 +752,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                 role="button"
                 tabIndex={0}
                 aria-label={`Center graph on ${displayB}`}
-                className="cursor-pointer focus:outline-none"
+                className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B45309]"
                 onClick={() => onFocusWordInGraph(wordB)}
                 onKeyDown={(e) => handleSvgKeyActivate(e, () => onFocusWordInGraph(wordB))}
               >

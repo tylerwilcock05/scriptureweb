@@ -648,6 +648,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
               <div className="flex rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-0.5">
                 <button
                   type="button"
+                  aria-pressed={compareMode === 'grid'}
                   onClick={() => setCompareMode('grid')}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     compareMode === 'grid'
@@ -660,6 +661,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={compareMode === 'divisions'}
                   onClick={() => setCompareMode('divisions')}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     compareMode === 'divisions'
@@ -672,6 +674,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={compareMode === 'diff'}
                   onClick={() => setCompareMode('diff')}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                     compareMode === 'diff'
@@ -714,6 +717,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 <div className="flex rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-0.5">
                   <button
                     type="button"
+                    aria-pressed={bomAuthorMode === 'speakers'}
                     onClick={() => onChangeBomAuthorMode('speakers')}
                     className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
                       bomAuthorMode === 'speakers'
@@ -725,6 +729,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                   </button>
                   <button
                     type="button"
+                    aria-pressed={bomAuthorMode === 'plateWriters'}
                     onClick={() => onChangeBomAuthorMode('plateWriters')}
                     className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
                       bomAuthorMode === 'plateWriters'
@@ -802,6 +807,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       <button
                         key={opt.id}
                         type="button"
+                        aria-pressed={sortMode === opt.id}
                         onClick={() => setSortMode(opt.id)}
                         className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
                           sortMode === opt.id
