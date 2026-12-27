@@ -76,6 +76,8 @@ describe('KJV lemmatization and concept unification', () => {
       'jona',
       'anna',
       'zer',
+      'jose',
+      'share',
     ]);
     expect(
       resolveCanonicalWord('loveth', {
@@ -119,7 +121,7 @@ describe('KJV lemmatization and concept unification', () => {
         knownVocab: known,
       })
     ).toBe('darkness');
-    for (const protectedProper of ['jonas', 'annas', 'zered']) {
+    for (const protectedProper of ['jonas', 'joses', 'annas', 'zered', 'shared']) {
       expect(
         resolveCanonicalWord(protectedProper, {
           groupWordForms: true,
@@ -789,6 +791,33 @@ describe('UI and worker helpers', () => {
         null
       ).title
     ).toBe('Compare Book of Mormon Speakers & Authors');
+
+    // Multi-book scopes resolve By Section volume groups accurately instead of falling back to NT
+    expect(getComparisonGroupsForScope('books:1 Nephi,Alma').title).toBe(
+      'Compare Across Book of Mormon Authors'
+    );
+    expect(getComparisonGroupsForScope('books:Genesis,Isaiah').title).toBe(
+      'Compare Across Old Testament Authors'
+    );
+    expect(getComparisonGroupsForScope('books:Genesis,Romans').title).toBe(
+      'Compare Across All Bible Authors'
+    );
+    expect(getComparisonGroupsForScope('books:Isaiah,1 Nephi').title).toBe(
+      'Compare Across Bible & Book of Mormon Authors'
+    );
+    expect(getComparisonGroupsForScope('books:1 Nephi,Alma').groups.map((g) => g.id)).toContain(
+      'alma'
+    );
+    const bomDivisionIds = buildDivisionBuckets(
+      [
+        { name: '1 Nephi', abbrev: '1Ne', chapters: [['Faith in Christ.']] },
+        { name: 'Alma', abbrev: 'Alma', chapters: [['Faith is like a seed.']] },
+      ],
+      'books:1 Nephi,Alma',
+      null,
+      null
+    ).map((b) => b.id);
+    expect(bomDivisionIds).toEqual(['div:bom-small', 'div:bom-abridged']);
 
     // Compare Two diff with full-vocabulary lookup prevents false "Unique" when shared word sits past top 15
     const item = (word: string, count = 3): RelatedWordItem => ({
