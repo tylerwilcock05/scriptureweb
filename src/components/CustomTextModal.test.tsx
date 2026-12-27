@@ -195,6 +195,7 @@ describe('CustomTextModal', () => {
     });
     const reopenedTextarea = container.querySelector('textarea') as HTMLTextAreaElement;
     expect(reopenedTextarea.value).toBe('Original scripture text.');
+    expect(document.activeElement?.id).toBe('custom-title-input');
 
     // Clear button resets draft cleanly and binary files are rejected with a clear message
     const clearBtn = Array.from(container.querySelectorAll('button')).find(

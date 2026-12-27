@@ -397,12 +397,16 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     );
   };
 
-  const keyHandlersRef = useRef({ handleZoomBy, handleResetView });
-  keyHandlersRef.current = { handleZoomBy, handleResetView };
+  const keyHandlersRef = useRef({ handleZoomBy, handleResetView, pinnedCluster });
+  keyHandlersRef.current = { handleZoomBy, handleResetView, pinnedCluster };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return;
+      if (e.key === 'Escape' && keyHandlersRef.current.pinnedCluster !== null) {
+        setPinnedCluster(null);
+        return;
+      }
       const activeEl = document.activeElement as HTMLElement | null;
       const tag = activeEl?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable) {

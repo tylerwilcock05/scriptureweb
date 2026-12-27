@@ -2705,6 +2705,51 @@ describe('Secondary components, worker comparison, and data hook', () => {
     );
     expect(sermonLensBtn?.getAttribute('aria-pressed')).toBe('true');
 
+    // Escape clears an isolated cluster filter in NetworkGraph Thematic Map mode
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'grace', label: 'Grace', frequency: 10, degree: 1, totalStrength: 5, cluster: 0 },
+              { id: 'peace', label: 'Peace', frequency: 8, degree: 1, totalStrength: 4, cluster: 1 },
+            ],
+            links: [
+              {
+                id: 'grace::peace',
+                source: 'grace',
+                target: 'peace',
+                cooccurrenceCount: 3,
+                distanceWeightedScore: 2,
+                pmiScore: 1,
+                score: 2,
+                normalizedWeight: 1,
+                avgDistance: 2,
+              },
+            ],
+            clusterCount: 2,
+          }}
+          viewMode="global"
+          selectedWord="grace"
+          selectedPair={null}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const isolateBtn = container.querySelector('button[aria-label^="Isolate cluster"]') as HTMLButtonElement | null;
+    expect(isolateBtn).not.toBeNull();
+    await act(async () => {
+      isolateBtn!.click();
+    });
+    expect(isolateBtn?.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    const unpinnedBtn = container.querySelector('button[aria-label^="Isolate cluster"]');
+    expect(unpinnedBtn?.getAttribute('aria-pressed')).toBe('false');
+
     act(() => {
       root.unmount();
     });

@@ -701,7 +701,14 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                   </>
                 ) : compareMode === 'divisions' ? (
                   <span className="text-[#9E9384]">
-                    Comparing {visibleCards.length} scripture divisions
+                    Comparing {visibleCards.length} scripture{' '}
+                    {scope === 'bible-bom'
+                      ? visibleCards.length === 1
+                        ? 'volume'
+                        : 'volumes'
+                      : visibleCards.length === 1
+                        ? 'division'
+                        : 'divisions'}
                   </span>
                 ) : (
                   <span className="text-[#9E9384]">Side-by-side author diff</span>

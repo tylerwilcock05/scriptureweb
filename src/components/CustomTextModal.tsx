@@ -39,6 +39,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
   const [library, setLibrary] = useState<SavedCustomDocument[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -47,6 +48,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
       setError(null);
       setIsDragging(false);
       setLibrary(loadCustomLibrary());
+      titleInputRef.current?.focus();
     }
   }, [isOpen, initialTitle, initialText]);
 
@@ -150,10 +152,16 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                 Saved Custom Texts ({library.length})
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {library.map((doc) => (
+                {library.map((doc) => {
+                  const isCurrentDoc = doc.title === title && doc.text === text;
+                  return (
                   <div
                     key={doc.id}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#DFD6C7] bg-white pl-2.5 pr-1 py-0.5 text-[11px] font-medium text-[#3B342C]"
+                    className={`inline-flex items-center gap-1 rounded-full border pl-2.5 pr-1 py-0.5 text-[11px] font-medium ${
+                      isCurrentDoc
+                        ? 'border-[#B45309] bg-[#FEF3C7]/70 text-[#92400E]'
+                        : 'border-[#DFD6C7] bg-white text-[#3B342C]'
+                    }`}
                   >
                     <button
                       type="button"
@@ -175,7 +183,8 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                       <X className="h-3 w-3" />
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -189,6 +198,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                 Document Title
               </label>
               <input
+                ref={titleInputRef}
                 id="custom-title-input"
                 type="text"
                 value={title}
