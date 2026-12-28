@@ -16,6 +16,7 @@ import {
 import { useAuthorComparison } from '../hooks/useAuthorComparison';
 import { useProximityAnalysis } from '../hooks/useProximityAnalysis';
 import { useScriptureData } from '../hooks/useScriptureData';
+import { useStudyJournal } from '../hooks/useStudyJournal';
 import { BASE_INITIAL_SETTINGS } from '../hooks/useUrlSync';
 import { createAuthorCompareWorkerState } from '../workers/authorCompareWorker';
 import { createProximityWorkerState } from '../workers/proximityWorker';
@@ -3066,6 +3067,70 @@ describe('Secondary components, worker comparison, and data hook', () => {
       clearJournalBtn.click();
     });
     expect(document.activeElement).toBe(journalFilterInput);
+
+    // BridgeWordsView singular shared-verse markdown, identical-endpoint state, and card Center aria-label
+    expect(
+      formatBridgeMarkdown('Grace', 'Peace', [
+        {
+          word: 'hope',
+          displayWord: 'Hope',
+          frequency: 12,
+          scoreToA: 3,
+          scoreToB: 3,
+          bridgeScore: 3,
+          countWithA: 2,
+          countWithB: 2,
+          avgDistToA: 2,
+          avgDistToB: 2,
+          sharedVerseCount: 1,
+        },
+      ])
+    ).toContain('All 3 in 1 verse');
+
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[{ id: 0, word: 'grace', displayWord: 'Grace', frequency: 55 }]}
+          bridges={[]}
+          scope="all"
+          wordA="grace"
+          wordB="grace"
+          displayA="Grace"
+          displayB="Grace"
+          hasA={true}
+          hasB={true}
+          onChangePair={() => {}}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('“Grace” is selected for both words');
+    expect(container.textContent).not.toContain('Direct Grace ↔ Grace');
+
+    // useStudyJournal ignores corrupt localStorage entries and normalizes missing note strings
+    window.localStorage.setItem(
+      'nt-proximity-journal-v1',
+      JSON.stringify([
+        { bad: true },
+        null,
+        { id: 'note:ok', kind: 'note', reference: 'Valid Entry' },
+      ])
+    );
+    let journalCount = -1;
+    let firstJournalNote: string | null = null;
+    const JournalHarness: React.FC = () => {
+      const { journalEntries } = useStudyJournal();
+      journalCount = journalEntries.length;
+      firstJournalNote = journalEntries[0]?.note ?? null;
+      return null;
+    };
+    await act(async () => {
+      root.render(<JournalHarness />);
+    });
+    expect(journalCount).toBe(1);
+    expect(firstJournalNote).toBe('');
+    window.localStorage.removeItem('nt-proximity-journal-v1');
 
     act(() => {
       root.unmount();

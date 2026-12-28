@@ -3,12 +3,38 @@ import type { EvidenceMatch, JournalEntry } from '../types/corpus';
 
 const JOURNAL_STORAGE_KEY = 'nt-proximity-journal-v1';
 
+function normalizeStoredEntry(raw: unknown): JournalEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const item = raw as Partial<JournalEntry>;
+  if (
+    typeof item.id !== 'string' ||
+    !item.id ||
+    (item.kind !== 'verse' && item.kind !== 'pair' && item.kind !== 'note') ||
+    typeof item.reference !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    id: item.id,
+    kind: item.kind,
+    reference: item.reference,
+    text: typeof item.text === 'string' ? item.text : undefined,
+    wordA: typeof item.wordA === 'string' ? item.wordA : undefined,
+    wordB: typeof item.wordB === 'string' ? item.wordB : undefined,
+    note: typeof item.note === 'string' ? item.note : '',
+    createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
+  };
+}
+
 function loadSavedJournal(): JournalEntry[] {
   try {
     const raw = window.localStorage.getItem(JOURNAL_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(normalizeStoredEntry)
+      .filter((entry): entry is JournalEntry => entry !== null);
   } catch {
     return [];
   }

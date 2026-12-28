@@ -95,7 +95,9 @@ export function formatBridgeMarkdown(
         `${idx + 1}. **${b.displayWord}** (${b.frequency}× total) — ` +
         `${displayA} ${b.countWithA}× (avg ${b.avgDistToA.toFixed(1)} wds) · ` +
         `${displayB} ${b.countWithB}× (avg ${b.avgDistToB.toFixed(1)} wds)` +
-        (b.sharedVerseCount > 0 ? ` · All 3 in ${b.sharedVerseCount} verses` : '')
+        (b.sharedVerseCount > 0
+          ? ` · All 3 in ${b.sharedVerseCount} ${b.sharedVerseCount === 1 ? 'verse' : 'verses'}`
+          : '')
     ),
     '',
   ];
@@ -492,7 +494,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              {hasA && hasB && (
+              {hasA && hasB && wordA !== wordB && (
                 <button
                   type="button"
                   onClick={() => onInspectBridgeLink(wordA, wordB)}
@@ -597,12 +599,16 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                   ? `${[!hasA ? `“${displayA}”` : null, !hasB ? `“${displayB}”` : null]
                       .filter(Boolean)
                       .join(' and ')} ${!hasA && !hasB ? 'do' : 'does'} not appear in the current text selection`
-                  : `No shared bridge words found between “${displayA}” and “${displayB}”`}
+                  : wordA === wordB
+                    ? `“${displayA}” is selected for both words`
+                    : `No shared bridge words found between “${displayA}” and “${displayB}”`}
               </p>
               <p className="mt-1 text-xs text-[#7A6F61]">
                 {!hasA || !hasB
                   ? 'Choose words from the current text or click a preset pair above.'
-                  : 'Try widening the Word Distance Window, lowering Min. Word Appearances, or trying a different pair above.'}
+                  : wordA === wordB
+                    ? 'Choose two different concepts above to discover words that unite them.'
+                    : 'Try widening the Word Distance Window, lowering Min. Word Appearances, or trying a different pair above.'}
               </p>
             </div>
           )
@@ -819,6 +825,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
 
                   <button
                     type="button"
+                    aria-label={`Center graph on ${b.displayWord}`}
                     onClick={() => onFocusWordInGraph(b.word)}
                     className="inline-flex items-center gap-1 rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#5C5347] hover:border-[#B45309] hover:text-[#92400E]"
                   >
