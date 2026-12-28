@@ -2945,6 +2945,128 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(document.activeElement).toBe(findAuthorInput);
 
+    // InspectorPanel Clear passage filter & Add note aria-expanded/auto-focus & Clear journal search focus restoration
+    const onClearPassageQuery = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'note:1',
+              kind: 'note',
+              reference: 'Sample',
+              text: 'Reflection',
+              note: '',
+              createdAt: '2026-01-01T00:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onAddJournalNote={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+          passageQuery="romans"
+          onChangePassageQuery={onClearPassageQuery}
+        />
+      );
+    });
+    const passageFilterInput = container.querySelector(
+      'input[aria-label="Filter matching passages"]'
+    ) as HTMLInputElement;
+    const clearPassageFilterBtn = container.querySelector(
+      'button[aria-label="Clear passage filter"]'
+    ) as HTMLButtonElement;
+    clearPassageFilterBtn.focus();
+    await act(async () => {
+      clearPassageFilterBtn.click();
+    });
+    expect(onClearPassageQuery).toHaveBeenCalledWith('');
+    expect(document.activeElement).toBe(passageFilterInput);
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'note:1',
+              kind: 'note',
+              reference: 'Sample',
+              text: 'Reflection',
+              note: '',
+              createdAt: '2026-01-01T00:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onAddJournalNote={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const addNoteToggleBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Add note')
+    );
+    expect(addNoteToggleBtn?.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      addNoteToggleBtn!.click();
+    });
+    expect(addNoteToggleBtn?.getAttribute('aria-expanded')).toBe('true');
+    const titleInput = container.querySelector('input[aria-label="New reflection title"]');
+    expect(document.activeElement).toBe(titleInput);
+
+    const journalFilterInput = container.querySelector(
+      'input[aria-label="Filter study journal entries"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      setterA?.call(journalFilterInput, 'Sample');
+      journalFilterInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const clearJournalBtn = container.querySelector(
+      'button[aria-label="Clear journal search"]'
+    ) as HTMLButtonElement;
+    clearJournalBtn.focus();
+    await act(async () => {
+      clearJournalBtn.click();
+    });
+    expect(document.activeElement).toBe(journalFilterInput);
+
     act(() => {
       root.unmount();
     });

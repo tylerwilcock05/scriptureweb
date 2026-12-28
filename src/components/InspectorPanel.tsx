@@ -317,6 +317,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const chapterDialogRef = useRef<HTMLDivElement>(null);
   const chapterPrevFocusRef = useRef<HTMLElement | null>(null);
   const wasChapterOpenRef = useRef(false);
+  const passageQueryInputRef = useRef<HTMLInputElement>(null);
+  const journalQueryInputRef = useRef<HTMLInputElement>(null);
+  const noteTitleInputRef = useRef<HTMLInputElement>(null);
   const [readingChapter, setReadingChapter] = useState<{
     bookName: string;
     chapter: number;
@@ -358,6 +361,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   chapterKeyStateRef.current = { prev: chapterAdj.prev, next: chapterAdj.next, stepChapter };
 
   const isReadingChapterOpen = Boolean(readingChapter);
+  useEffect(() => {
+    if (isAddingNote) {
+      noteTitleInputRef.current?.focus();
+    }
+  }, [isAddingNote]);
   useEffect(() => {
     if (isReadingChapterOpen && !wasChapterOpenRef.current) {
       chapterPrevFocusRef.current = document.activeElement as HTMLElement | null;
@@ -955,6 +963,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <div className="relative mb-3">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
                 <input
+                  ref={passageQueryInputRef}
                   type="text"
                   aria-label="Filter matching passages"
                   value={passageQuery}
@@ -966,7 +975,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <button
                     type="button"
                     aria-label="Clear passage filter"
-                    onClick={() => onChangePassageQuery('')}
+                    onClick={() => {
+                      onChangePassageQuery('');
+                      passageQueryInputRef.current?.focus();
+                    }}
                     className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] hover:text-[#1F1C18]"
                   >
                     <X className="h-3 w-3" />
@@ -1102,7 +1114,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     {onChangePassageQuery && (
                       <button
                         type="button"
-                        onClick={() => onChangePassageQuery('')}
+                        onClick={() => {
+                          onChangePassageQuery('');
+                          passageQueryInputRef.current?.focus();
+                        }}
                         className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold text-[#92400E] transition hover:border-[#B45309] hover:bg-[#FEF3C7]"
                       >
                         Clear filter
@@ -1365,6 +1380,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 {onAddJournalNote && (
                   <button
                     type="button"
+                    aria-expanded={isAddingNote}
                     onClick={() => setIsAddingNote((prev) => !prev)}
                     className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
                   >
@@ -1414,6 +1430,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 className="mb-3 space-y-2 rounded-xl border border-[#E2D5BE] bg-[#FCF9F3] p-3 shadow-2xs"
               >
                 <input
+                  ref={noteTitleInputRef}
                   type="text"
                   aria-label="New reflection title"
                   value={newNoteTitle}
@@ -1457,6 +1474,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <div className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
                   <input
+                    ref={journalQueryInputRef}
                     type="text"
                     aria-label="Filter study journal entries"
                     value={journalQuery}
@@ -1468,7 +1486,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <button
                       type="button"
                       aria-label="Clear journal search"
-                      onClick={() => setJournalQuery('')}
+                      onClick={() => {
+                        setJournalQuery('');
+                        journalQueryInputRef.current?.focus();
+                      }}
                       className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] hover:text-[#1F1C18]"
                     >
                       <X className="h-3 w-3" />

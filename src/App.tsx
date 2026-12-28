@@ -178,6 +178,9 @@ export function App() {
       if (e.key === '/' && !isTypingTarget) {
         e.preventDefault();
         searchInputRef.current?.focus();
+      } else if (e.key === '?' && !isTypingTarget) {
+        e.preventDefault();
+        setShowShortcuts((v) => !v);
       } else if (e.key === 'Escape') {
         if (document.querySelector('[role="dialog"]')) return;
         setIsSearchOpen(false);
@@ -675,6 +678,7 @@ export function App() {
             className="rounded-lg border border-[#E5DDD0] p-2 text-[#5C5347] hover:bg-[#F3ECE0] lg:hidden"
             title="Toggle Settings"
             aria-label="Toggle Settings"
+            aria-expanded={showLeftDrawer}
           >
             <PanelLeft className="h-4 w-4" />
           </button>
@@ -797,6 +801,7 @@ export function App() {
                 setViewMode('ego');
               }}
               aria-label="Word Focus"
+              aria-pressed={viewMode === 'ego'}
               title="Word Focus"
               className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
                 viewMode === 'ego'
@@ -814,6 +819,7 @@ export function App() {
                 setViewMode('global');
               }}
               aria-label="Thematic Map"
+              aria-pressed={viewMode === 'global'}
               title="Thematic Map"
               className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
                 viewMode === 'global'
@@ -831,6 +837,7 @@ export function App() {
                 setViewMode('compare');
               }}
               aria-label="Compare Writers"
+              aria-pressed={viewMode === 'compare'}
               title="Compare Writers"
               className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
                 viewMode === 'compare'
@@ -848,6 +855,7 @@ export function App() {
                 setViewMode('bridge');
               }}
               aria-label="Bridge Words"
+              aria-pressed={viewMode === 'bridge'}
               title="Bridge Words"
               className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
                 viewMode === 'bridge'
@@ -938,6 +946,12 @@ export function App() {
                       ← → / Esc
                     </dd>
                   </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt>Toggle shortcuts</dt>
+                    <dd className="rounded border border-[#DFD6C7] bg-[#FAF7F2] px-1.5 py-0.5 font-mono text-[10px]">
+                      ?
+                    </dd>
+                  </div>
                 </dl>
               </div>
             )}
@@ -952,6 +966,7 @@ export function App() {
             className="rounded-lg border border-[#E5DDD0] p-2 text-[#5C5347] hover:bg-[#F3ECE0] lg:hidden"
             title="Toggle Inspector"
             aria-label="Toggle Inspector"
+            aria-expanded={showRightDrawer}
           >
             <PanelRight className="h-4 w-4" />
           </button>

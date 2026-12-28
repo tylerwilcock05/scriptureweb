@@ -171,6 +171,16 @@ describe('App full DOM render with KJV New Testament', () => {
     expect(container.textContent).toContain('Export .md');
     expect(container.querySelectorAll('textarea').length).toBeGreaterThan(0);
 
+    // Header navigation mode buttons expose aria-pressed and '?' toggles Keyboard Shortcuts
+    const wordFocusNavBtn = container.querySelector('button[aria-label="Word Focus"]');
+    const compareNavBtn = container.querySelector('button[aria-label="Compare Writers"]');
+    expect(wordFocusNavBtn?.getAttribute('aria-pressed')).toBe('false');
+    expect(compareNavBtn?.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+    });
+    expect(container.textContent).toContain('Toggle shortcuts');
+
     expect(errorSpy).not.toHaveBeenCalled();
 
     await act(async () => {
