@@ -330,10 +330,14 @@ export function readInitialUrlState(): InitialStudyState {
 
     const rawExclude = params.get('exclude');
     if (rawExclude !== null) {
-      merged.customStopwords = rawExclude
-        .split(',')
-        .map((w) => normalizeToken(w))
-        .filter(Boolean);
+      merged.customStopwords = Array.from(
+        new Set(
+          rawExclude
+            .split(',')
+            .map((w) => normalizeToken(w))
+            .filter(Boolean)
+        )
+      );
     }
 
     const maxGraphNodesEgo = clampBoundedInt(params.get('egoNodes'), 8, 38, defaultMaxEgo);

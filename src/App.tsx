@@ -29,6 +29,7 @@ import {
 } from './analysis/corpusLoader';
 import { resolveCanonicalWord } from './analysis/lemmatizer';
 import { normalizeToken } from './analysis/proximityEngine';
+import { ARCHAIC_STOPWORDS, STANDARD_STOPWORDS } from './analysis/stopwords';
 import { rankVocabularySuggestions } from './analysis/vocabSearch';
 import { ControlsSidebar } from './components/ControlsSidebar';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -385,7 +386,52 @@ export function App() {
     maxGraphNodesGlobal !== DEFAULT_MAX_GLOBAL_NODES ||
     includeCrossLinks !== DEFAULT_INCLUDE_CROSS_LINKS;
 
+  const unwrapPhraseWord = (
+    phrase: string,
+    groupWordForms: boolean,
+    groupKjvConcepts: boolean
+  ): string => {
+    const parts = phrase.split(' ').filter(Boolean);
+    const base =
+      parts.find((p) => !STANDARD_STOPWORDS.has(p) && !ARCHAIC_STOPWORDS.has(p)) ??
+      parts[0] ??
+      'jesus';
+    return resolveCanonicalWord(base, {
+      groupWordForms,
+      groupKjvConcepts,
+    });
+  };
+
+  const clearPhrasesOnDisable = (groupWordForms: boolean, groupKjvConcepts: boolean) => {
+    const nextFocal = focalWord.includes(' ')
+      ? unwrapPhraseWord(focalWord, groupWordForms, groupKjvConcepts)
+      : focalWord;
+    if (nextFocal !== focalWord) {
+      setFocalWord(nextFocal);
+    }
+    if (selectedWord && selectedWord.includes(' ')) {
+      setSelectedWord(
+        selectedWord === focalWord
+          ? nextFocal
+          : unwrapPhraseWord(selectedWord, groupWordForms, groupKjvConcepts)
+      );
+    }
+    if (selectedPair && (selectedPair[0].includes(' ') || selectedPair[1].includes(' '))) {
+      setSelectedPair(null);
+      setTriadWord(null);
+    } else if (triadWord && triadWord.includes(' ')) {
+      setTriadWord(null);
+    }
+    setWordHistory((prev) => prev.filter((w) => !w.includes(' ')));
+  };
+
   const handleResetSettings = () => {
+    if (settings.groupKeyPhrases && !BASE_INITIAL_SETTINGS.groupKeyPhrases) {
+      clearPhrasesOnDisable(
+        BASE_INITIAL_SETTINGS.groupWordForms,
+        BASE_INITIAL_SETTINGS.groupKjvConcepts
+      );
+    }
     setSettings({
       ...BASE_INITIAL_SETTINGS,
       minWordFreq: expectedDefaultMinFreq,
@@ -396,6 +442,8 @@ export function App() {
   };
 
   const pruneSelectionForStopwords = (stoppedWords: Set<string>) => {
+    const filteredHistory = wordHistory.filter((w) => !stoppedWords.has(w));
+    setWordHistory(filteredHistory);
     if (triadWord && stoppedWords.has(triadWord)) {
       setTriadWord(null);
     }
@@ -403,13 +451,33 @@ export function App() {
       setSelectedPair(null);
       setTriadWord(null);
     }
+    const focalStopped = stoppedWords.has(focalWord) || stoppedWords.has(effectiveFocalWord);
+    if (focalStopped) {
+      const historyCandidate = [...filteredHistory].reverse().find((w) => vocabByWord.has(w));
+      const topCandidate =
+        historyCandidate ??
+        [...vocabulary]
+          .filter((v) => !stoppedWords.has(v.word))
+          .sort((a, b) => b.frequency - a.frequency)[0]?.word;
+      if (topCandidate) {
+        setFocalWord(topCandidate);
+        setSelectedWord(topCandidate);
+        setBookFilter(null);
+      }
+      return;
+    }
     if (selectedWord && stoppedWords.has(selectedWord) && selectedWord !== effectiveFocalWord) {
       setSelectedWord(effectiveFocalWord);
     }
-    setWordHistory((prev) => prev.filter((w) => !stoppedWords.has(w)));
   };
 
   const handleUpdateSettings = (patch: Partial<AnalysisSettings>) => {
+    if (patch.groupKeyPhrases === false && settings.groupKeyPhrases) {
+      clearPhrasesOnDisable(
+        patch.groupWordForms ?? settings.groupWordForms,
+        patch.groupKjvConcepts ?? settings.groupKjvConcepts
+      );
+    }
     if (patch.customStopwords && patch.customStopwords.length > 0) {
       pruneSelectionForStopwords(new Set(patch.customStopwords));
     }

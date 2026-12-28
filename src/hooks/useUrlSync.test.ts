@@ -260,6 +260,10 @@ describe('useUrlSync and URL state persistence', () => {
     expect(window.location.search).not.toContain('archaic=');
     expect(window.location.search).not.toContain('pass=');
 
+    // Deduplicates custom stopwords parsed from ?exclude=
+    window.history.replaceState(null, '', '/?exclude=thee,Thee,lord,');
+    expect(readInitialUrlState().settings.customStopwords).toEqual(['thee', 'lord']);
+
     act(() => {
       root.unmount();
     });

@@ -838,7 +838,8 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
             />
             <button
               type="submit"
-              className="rounded-lg bg-[#EFE7DA] px-2.5 py-1.5 text-xs font-semibold text-[#4A4238] transition hover:bg-[#E4D8C5]"
+              disabled={!normalizeToken(excludeInput)}
+              className="rounded-lg bg-[#EFE7DA] px-2.5 py-1.5 text-xs font-semibold text-[#4A4238] transition hover:bg-[#E4D8C5] disabled:cursor-not-allowed disabled:opacity-45"
             >
               Hide
             </button>

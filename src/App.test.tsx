@@ -181,6 +181,28 @@ describe('App full DOM render with KJV New Testament', () => {
     });
     expect(container.textContent).toContain('Toggle shortcuts');
 
+    // Switch back to Word Focus and test excluding active focal word + disabling Hide on empty input
+    await act(async () => {
+      (wordFocusNavBtn as HTMLButtonElement).click();
+    });
+    const excludeInput = container.querySelector(
+      'input[aria-label="Exclude word from analysis"]'
+    ) as HTMLInputElement;
+    const hideSubmitBtn = excludeInput.closest('form')!.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(hideSubmitBtn.disabled).toBe(true);
+    const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      inputSetter?.call(excludeInput, 'father');
+      excludeInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(hideSubmitBtn.disabled).toBe(false);
+    await act(async () => {
+      excludeInput.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(container.textContent).not.toContain('No matching connections found');
+    expect(window.location.search).not.toContain('word=father');
+
     expect(errorSpy).not.toHaveBeenCalled();
 
     await act(async () => {
