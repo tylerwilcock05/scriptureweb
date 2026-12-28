@@ -40,16 +40,27 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
+      prevFocusRef.current = document.activeElement as HTMLElement | null;
       setTitle(initialTitle || 'My Custom Text');
       setText(initialText || '');
       setError(null);
       setIsDragging(false);
       setLibrary(loadCustomLibrary());
       titleInputRef.current?.focus();
+    } else if (!isOpen && wasOpenRef.current) {
+      const prev = prevFocusRef.current;
+      prevFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, initialTitle, initialText]);
 
   useEffect(() => {
@@ -249,6 +260,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                     setTitle('My Custom Text');
                     setText('');
                     setError(null);
+                    textAreaRef.current?.focus();
                   }}
                   className="inline-flex items-center gap-1 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-2 text-xs font-semibold text-[#6E655A] transition hover:border-[#B84A39]/50 hover:text-[#B84A39]"
                 >
@@ -283,6 +295,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
               </span>
             </div>
             <textarea
+              ref={textAreaRef}
               id="custom-content-textarea"
               rows={10}
               value={text}
@@ -297,7 +310,11 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
             />
           </div>
 
-          {error && <p className="text-xs font-medium text-[#B84A39]">{error}</p>}
+          {error && (
+            <p role="alert" className="text-xs font-medium text-[#B84A39]">
+              {error}
+            </p>
+          )}
 
           <div className="flex items-center justify-end gap-2.5 pt-1">
             <button

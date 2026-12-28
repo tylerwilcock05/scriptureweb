@@ -513,9 +513,13 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     >
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {selectedPair
-          ? `Inspecting passages linking ${selectedPair[0]} and ${selectedPair[1]}.`
+          ? `Inspecting passages linking ${
+              simNodes.find((n) => n.id === selectedPair[0])?.label ?? selectedPair[0]
+            } and ${
+              simNodes.find((n) => n.id === selectedPair[1])?.label ?? selectedPair[1]
+            }.`
           : selectedWord
-            ? `Selected word: ${selectedWord}. Showing ${simNodes.length} words and ${simLinks.length} connections.`
+            ? `Selected word: ${selectedNode?.label ?? selectedWord}. Showing ${simNodes.length} words and ${simLinks.length} connections.`
             : `Showing ${simNodes.length} words and ${simLinks.length} connections.`}
       </div>
       {graphData.nodes.length === 0 ? (
@@ -636,6 +640,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                       strokeWidth={14}
                       role="button"
                       tabIndex={0}
+                      aria-pressed={isSelectedLink}
                       aria-label={`Inspect connection between ${link.source.label} and ${link.target.label} (${link.cooccurrenceCount} shared passages)`}
                       className="cursor-pointer focus:outline-none"
                       onMouseEnter={() => setHoveredLinkId(link.id)}
@@ -714,6 +719,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                     data-node-id={node.id}
                     role="button"
                     tabIndex={0}
+                    aria-pressed={isSelected}
                     aria-label={`${node.label}, ${node.frequency} occurrences${
                       node.isFocal ? ', focal word' : ''
                     }. Press Enter to inspect, Shift+Enter to re-center.`}

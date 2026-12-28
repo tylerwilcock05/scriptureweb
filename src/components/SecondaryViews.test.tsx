@@ -3132,6 +3132,49 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(firstJournalNote).toBe('');
     window.localStorage.removeItem('nt-proximity-journal-v1');
 
+    // NetworkGraph exposes aria-pressed on selected nodes and links, and readable labels in aria-live
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'grace', label: 'Grace', frequency: 10, degree: 1, totalStrength: 5, cluster: 0 },
+              { id: 'peace', label: 'Peace', frequency: 8, degree: 1, totalStrength: 4, cluster: 1 },
+            ],
+            links: [
+              {
+                id: 'grace::peace',
+                source: 'grace',
+                target: 'peace',
+                cooccurrenceCount: 3,
+                distanceWeightedScore: 2,
+                pmiScore: 1,
+                score: 2,
+                normalizedWeight: 1,
+                avgDistance: 2,
+              },
+            ],
+            clusterCount: 2,
+          }}
+          viewMode="global"
+          selectedWord="grace"
+          selectedPair={['grace', 'peace']}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const selectedNodeEl = container.querySelector('[data-node-id="grace"]');
+    expect(selectedNodeEl?.getAttribute('aria-pressed')).toBe('true');
+    const selectedLinkEl = container.querySelector(
+      'path[aria-label^="Inspect connection between Grace and Peace"]'
+    );
+    expect(selectedLinkEl?.getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toContain(
+      'Inspecting passages linking Grace and Peace.'
+    );
+
     act(() => {
       root.unmount();
     });

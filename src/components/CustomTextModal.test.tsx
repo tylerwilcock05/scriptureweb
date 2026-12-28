@@ -206,6 +206,7 @@ describe('CustomTextModal', () => {
       clearBtn!.click();
     });
     expect(reopenedTextarea.value).toBe('');
+    expect(document.activeElement).toBe(reopenedTextarea);
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     const binaryFile = new File(['\u0000PDF-binary'], 'bad.pdf', { type: 'application/pdf' });
@@ -220,6 +221,49 @@ describe('CustomTextModal', () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
       await new Promise((r) => setTimeout(r, 20));
     });
-    expect(container.textContent).toContain('Could not read that file as plain text');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not read that file as plain text'
+    );
+
+    // Focus returns to trigger element on close
+    const triggerBtn = document.createElement('button');
+    document.body.appendChild(triggerBtn);
+    triggerBtn.focus();
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: false,
+          initialTitle: 'Original Title',
+          initialText: 'Original scripture text.',
+          onClose,
+          onApply,
+        })
+      );
+    });
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: true,
+          initialTitle: 'Original Title',
+          initialText: 'Original scripture text.',
+          onClose,
+          onApply,
+        })
+      );
+    });
+    expect(document.activeElement?.id).toBe('custom-title-input');
+    act(() => {
+      root.render(
+        React.createElement(CustomTextModal, {
+          isOpen: false,
+          initialTitle: 'Original Title',
+          initialText: 'Original scripture text.',
+          onClose,
+          onApply,
+        })
+      );
+    });
+    expect(document.activeElement).toBe(triggerBtn);
+    triggerBtn.remove();
   });
 });
