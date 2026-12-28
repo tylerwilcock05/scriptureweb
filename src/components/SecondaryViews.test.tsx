@@ -2750,6 +2750,121 @@ describe('Secondary components, worker comparison, and data hook', () => {
     const unpinnedBtn = container.querySelector('button[aria-label^="Isolate cluster"]');
     expect(unpinnedBtn?.getAttribute('aria-pressed')).toBe('false');
 
+    // BridgeWordsView volume-aware presets on single-book scope, clear focus restoration, and opposite-field variant resolution
+    const bridgeSpy = vi.fn();
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 0, word: 'faith', displayWord: 'Faith', frequency: 80 },
+            { id: 1, word: 'love', displayWord: 'Love', frequency: 70, variants: ['charity'] },
+          ]}
+          bridges={[]}
+          scope="book:Alma"
+          wordA="faith"
+          wordB="christ"
+          displayA="Faith"
+          displayB="Christ"
+          hasA={true}
+          hasB={true}
+          onChangePair={bridgeSpy}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    const bomPresetActive = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Faith ↔ Christ')
+    );
+    expect(bomPresetActive?.getAttribute('aria-pressed')).toBe('true');
+    expect(container.textContent).toContain('Atonement ↔ Repentance');
+
+    const bInputA = container.querySelector('input[aria-label="First bridge word"]') as HTMLInputElement;
+    const bInputB = container.querySelector('input[aria-label="Second bridge word"]') as HTMLInputElement;
+    const setterB = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      setterB?.call(bInputB, 'charity');
+      bInputB.dispatchEvent(new Event('input', { bubbles: true }));
+      bInputA.focus();
+      setterB?.call(bInputA, 'fai');
+      bInputA.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const faithOpt = container.querySelector('#bridge-option-a-0') as HTMLButtonElement | null;
+    expect(faithOpt).not.toBeNull();
+    await act(async () => {
+      faithOpt!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    expect(bridgeSpy).toHaveBeenCalledWith('faith', 'love');
+
+    const clearBridgeABtn = container.querySelector('button[aria-label="Clear first bridge word"]') as HTMLButtonElement;
+    clearBridgeABtn.focus();
+    await act(async () => {
+      clearBridgeABtn.click();
+    });
+    expect(document.activeElement).toBe(bInputA);
+
+    // Chapter Reader modal focuses on open and restores focus to trigger button on Escape
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[{ name: 'Romans', abbrev: 'Rom', chapters: [['Faith comes by hearing.']] }]}
+          isCustomScope={false}
+          selectedWord="faith"
+          selectedWordDisplay="Faith"
+          selectedWordFreq={1}
+          focalWord="faith"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { Romans: 1 },
+            matches: [
+              {
+                segmentId: 'Romans:1:1',
+                reference: 'Romans 1:1',
+                bookName: 'Romans',
+                chapter: 1,
+                verse: 1,
+                text: 'Faith comes by hearing.',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const fullChapterTrigger = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    ) as HTMLButtonElement;
+    fullChapterTrigger.focus();
+    await act(async () => {
+      fullChapterTrigger.click();
+    });
+    const chapterDialog = container.querySelector('[role="dialog"]');
+    expect(chapterDialog).not.toBeNull();
+    expect(chapterDialog?.contains(document.activeElement)).toBe(true);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(fullChapterTrigger);
+
     act(() => {
       root.unmount();
     });

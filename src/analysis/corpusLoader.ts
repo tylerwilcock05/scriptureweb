@@ -559,77 +559,73 @@ export const ALL_SCRIPTURES_GROUPS: WriterGroup[] = [
   ...BOM_WRITER_GROUPS,
 ];
 
-export function getComparisonGroupsForScope(scope: ScopePreset): {
-  title: string;
-  groups: WriterGroup[];
-} {
+export type ScopeVolumeCategory = 'nt' | 'ot' | 'bom' | 'bible' | 'bible-bom';
+
+/**
+ * Resolves the canonical volume category represented by a scope preset,
+ * including single-book, multi-book (`books:...`), and guided lens scopes.
+ */
+export function getScopeVolumeCategory(scope: ScopePreset): ScopeVolumeCategory {
+  if (scope === 'bom') return 'bom';
+  if (scope === 'ot') return 'ot';
+  if (scope === 'bible') return 'bible';
+  if (scope === 'bible-bom') return 'bible-bom';
+  if (scope.startsWith('lens:')) {
+    const lens = GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5));
+    if (lens?.volume === 'bom') return 'bom';
+    if (lens?.volume === 'ot') return 'ot';
+    return 'nt';
+  }
+  if (scope.startsWith('book:')) {
+    const book = scope.slice(5);
+    if (BOM_BOOK_SET.has(book)) return 'bom';
+    if (OT_BOOK_SET.has(book)) return 'ot';
+    return 'nt';
+  }
   if (scope.startsWith('books:')) {
     const names = parseBooksScope(scope);
     const hasOt = names.some((n) => OT_BOOK_SET.has(n));
     const hasNt = names.some((n) => NT_BOOK_SET.has(n));
     const hasBom = names.some((n) => BOM_BOOK_SET.has(n));
-    if (hasBom && (hasOt || hasNt)) {
-      return {
-        title: 'Compare Across Bible & Book of Mormon Authors',
-        groups: ALL_SCRIPTURES_GROUPS,
-      };
-    }
-    if (hasBom) {
-      return {
-        title: 'Compare Across Book of Mormon Authors',
-        groups: BOM_WRITER_GROUPS,
-      };
-    }
-    if (hasOt && hasNt) {
-      return {
-        title: 'Compare Across All Bible Authors',
-        groups: BIBLE_TRADITION_GROUPS,
-      };
-    }
-    if (hasOt) {
-      return {
-        title: 'Compare Across Old Testament Authors',
-        groups: OT_WRITER_GROUPS,
-      };
-    }
+    if (hasBom && (hasOt || hasNt)) return 'bible-bom';
+    if (hasBom) return 'bom';
+    if (hasOt && hasNt) return 'bible';
+    if (hasOt) return 'ot';
   }
-  if (scope === 'bom' || (scope.startsWith('book:') && BOM_BOOK_SET.has(scope.slice(5)))) {
-    return {
-      title: 'Compare Across Book of Mormon Authors',
-      groups: BOM_WRITER_GROUPS,
-    };
-  }
-  if (scope.startsWith('lens:')) {
-    const lens = GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5));
-    if (lens?.volume === 'bom') {
-      return { title: 'Compare Across Book of Mormon Authors', groups: BOM_WRITER_GROUPS };
-    }
-    if (lens?.volume === 'ot') {
-      return { title: 'Compare Across Old Testament Authors', groups: OT_WRITER_GROUPS };
-    }
-  }
-  if (scope === 'bible-bom') {
-    return {
-      title: 'Compare Across Bible & Book of Mormon Authors',
-      groups: ALL_SCRIPTURES_GROUPS,
-    };
-  }
-  if (scope === 'ot' || (scope.startsWith('book:') && OT_BOOK_SET.has(scope.slice(5)))) {
-    return {
-      title: 'Compare Across Old Testament Authors',
-      groups: OT_WRITER_GROUPS,
-    };
-  }
-  if (scope === 'bible') {
-    return {
-      title: 'Compare Across All Bible Authors',
-      groups: BIBLE_TRADITION_GROUPS,
-    };
-  }
-  return {
+  return 'nt';
+}
+
+const COMPARISON_GROUPS_BY_VOLUME: Record<
+  ScopeVolumeCategory,
+  { title: string; groups: WriterGroup[] }
+> = {
+  nt: {
     title: 'Compare Across New Testament Authors',
     groups: WRITER_GROUPS,
-  };
+  },
+  ot: {
+    title: 'Compare Across Old Testament Authors',
+    groups: OT_WRITER_GROUPS,
+  },
+  bom: {
+    title: 'Compare Across Book of Mormon Authors',
+    groups: BOM_WRITER_GROUPS,
+  },
+  bible: {
+    title: 'Compare Across All Bible Authors',
+    groups: BIBLE_TRADITION_GROUPS,
+  },
+  'bible-bom': {
+    title: 'Compare Across Bible & Book of Mormon Authors',
+    groups: ALL_SCRIPTURES_GROUPS,
+  },
+};
+
+export function getComparisonGroupsForScope(scope: ScopePreset): {
+  title: string;
+  groups: WriterGroup[];
+} {
+  return COMPARISON_GROUPS_BY_VOLUME[getScopeVolumeCategory(scope)];
 }
 
 export interface CrossBookStudySet {

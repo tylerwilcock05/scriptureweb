@@ -314,6 +314,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const [newNoteBody, setNewNoteBody] = useState('');
   const targetVerseRef = useRef<HTMLParagraphElement>(null);
   const chapterScrollRef = useRef<HTMLDivElement>(null);
+  const chapterDialogRef = useRef<HTMLDivElement>(null);
+  const chapterPrevFocusRef = useRef<HTMLElement | null>(null);
+  const wasChapterOpenRef = useRef(false);
   const [readingChapter, setReadingChapter] = useState<{
     bookName: string;
     chapter: number;
@@ -355,6 +358,20 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   chapterKeyStateRef.current = { prev: chapterAdj.prev, next: chapterAdj.next, stepChapter };
 
   const isReadingChapterOpen = Boolean(readingChapter);
+  useEffect(() => {
+    if (isReadingChapterOpen && !wasChapterOpenRef.current) {
+      chapterPrevFocusRef.current = document.activeElement as HTMLElement | null;
+      chapterDialogRef.current?.focus();
+    } else if (!isReadingChapterOpen && wasChapterOpenRef.current) {
+      const prev = chapterPrevFocusRef.current;
+      chapterPrevFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+    }
+    wasChapterOpenRef.current = isReadingChapterOpen;
+  }, [isReadingChapterOpen]);
+
   useEffect(() => {
     if (!isReadingChapterOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1643,8 +1660,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
         >
           <div
+            ref={chapterDialogRef}
+            tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-2xl"
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-2xl focus:outline-none"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[#E6DEC8] bg-white px-5 py-3.5">
               <div>

@@ -12,6 +12,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { getScopeVolumeCategory } from '../analysis/corpusLoader';
 import { normalizeToken } from '../analysis/proximityEngine';
 import { rankVocabularySuggestions } from '../analysis/vocabSearch';
 import {
@@ -118,6 +119,8 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
   onFocusWordInGraph,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
+  const inputARef = useRef<HTMLInputElement>(null);
+  const inputBRef = useRef<HTMLInputElement>(null);
   const [inputA, setInputA] = useState(wordA);
   const [inputB, setInputB] = useState(wordB);
   const [openField, setOpenField] = useState<'a' | 'b' | null>(null);
@@ -133,7 +136,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
     setInputB(wordB);
   }, [wordB]);
 
-  const activePresets = PRESETS_BY_SCOPE[scope] ?? DEFAULT_PRESETS;
+  const activePresets = PRESETS_BY_SCOPE[getScopeVolumeCategory(scope)] ?? DEFAULT_PRESETS;
   const diagramBridges = bridges.slice(0, 8);
   const maxScore = Math.max(
     1,
@@ -199,10 +202,10 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
     setActiveSuggestionIdx(0);
     if (field === 'a') {
       setInputA(selectedWord);
-      onChangePair(selectedWord, normalizeToken(inputB || wordB) || wordB);
+      onChangePair(selectedWord, resolveFromVocab(inputB || wordB) || wordB);
     } else {
       setInputB(selectedWord);
-      onChangePair(normalizeToken(inputA || wordA) || wordA, selectedWord);
+      onChangePair(resolveFromVocab(inputA || wordA) || wordA, selectedWord);
     }
   };
 
@@ -320,6 +323,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                     clearLabel: 'Clear first bridge word',
                     value: inputA,
                     setValue: setInputA,
+                    inputRef: inputARef,
                     suggestions: suggestionsA,
                     hoverBg: 'hover:bg-[#FEF3C7]/60',
                     activeBg: 'bg-[#FEF3C7]/85',
@@ -331,6 +335,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                     clearLabel: 'Clear second bridge word',
                     value: inputB,
                     setValue: setInputB,
+                    inputRef: inputBRef,
                     suggestions: suggestionsB,
                     hoverBg: 'hover:bg-[#DBEAFE]/60',
                     activeBg: 'bg-[#DBEAFE]/85',
@@ -357,6 +362,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                     <div className="relative">
                       <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#9E9384]" />
                       <input
+                        ref={cfg.inputRef}
                         type="text"
                         role="combobox"
                         aria-label={cfg.ariaLabel}
@@ -393,6 +399,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                             cfg.setValue('');
                             setOpenField(cfg.field);
                             setActiveSuggestionIdx(0);
+                            cfg.inputRef.current?.focus();
                           }}
                           className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] transition hover:text-[#1F1C18]"
                         >
@@ -460,20 +467,28 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                 <Sparkles className="h-3 w-3 text-[#B45309]" />
                 Try:
               </span>
-              {activePresets.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => {
-                    setInputA(p.a);
-                    setInputB(p.b);
-                    onChangePair(p.a, p.b);
-                  }}
-                  className="rounded-full border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 py-0.5 text-[11px] font-medium text-[#4A4238] transition hover:border-[#B45309]/50 hover:bg-[#FEF3C7]/60"
-                >
-                  {p.label}
-                </button>
-              ))}
+              {activePresets.map((p) => {
+                const isActivePreset = wordA === p.a && wordB === p.b;
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    aria-pressed={isActivePreset}
+                    onClick={() => {
+                      setInputA(p.a);
+                      setInputB(p.b);
+                      onChangePair(p.a, p.b);
+                    }}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                      isActivePreset
+                        ? 'border-[#B45309] bg-[#FEF3C7] text-[#78350F]'
+                        : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#4A4238] hover:border-[#B45309]/50 hover:bg-[#FEF3C7]/60'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
