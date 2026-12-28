@@ -2865,6 +2865,86 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(document.activeElement).toBe(fullChapterTrigger);
 
+    // NetworkGraph Cluster Legend aria-pressed & hide/show toggle ARIA attributes
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'grace', label: 'Grace', frequency: 10, degree: 1, totalStrength: 5, cluster: 0 },
+              { id: 'peace', label: 'Peace', frequency: 8, degree: 1, totalStrength: 4, cluster: 1 },
+            ],
+            links: [
+              {
+                id: 'grace::peace',
+                source: 'grace',
+                target: 'peace',
+                cooccurrenceCount: 3,
+                distanceWeightedScore: 2,
+                pmiScore: 1,
+                score: 2,
+                normalizedWeight: 1,
+                avgDistance: 2,
+              },
+            ],
+            clusterCount: 2,
+          }}
+          viewMode="global"
+          selectedWord="grace"
+          selectedPair={null}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const activeClusterWordBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.getAttribute('aria-pressed') === 'true' && b.textContent?.includes('Grace')
+    );
+    expect(activeClusterWordBtn).toBeDefined();
+    const hideLegendBtn = container.querySelector('button[aria-label="Hide cluster legend"]') as HTMLButtonElement | null;
+    expect(hideLegendBtn?.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => {
+      hideLegendBtn!.click();
+    });
+    const showLegendBtn = container.querySelector('button[aria-label="Show thematic clusters legend"]') as HTMLButtonElement | null;
+    expect(showLegendBtn?.getAttribute('aria-expanded')).toBe('false');
+
+    // WritersComparisonView OT starters, aria-pressed on active starter, and Clear author search focus restoration
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[{ name: 'Psalms', abbrev: 'Ps', chapters: [['The Lord is my shepherd.']] }]}
+          scope="ot"
+          settings={BASE_INITIAL_SETTINGS}
+          focalWord="shepherd"
+          bibleAuthors={null}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+        />
+      );
+    });
+    const shepherdStarter = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent === 'Shepherd'
+    );
+    expect(shepherdStarter?.getAttribute('aria-pressed')).toBe('true');
+    expect(container.textContent).toContain('Righteousness');
+    const findAuthorInput = container.querySelector('input[aria-label="Find author"]') as HTMLInputElement;
+    const setterA = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      setterA?.call(findAuthorInput, 'David');
+      findAuthorInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const clearAuthorBtn = container.querySelector('button[aria-label="Clear author search"]') as HTMLButtonElement;
+    clearAuthorBtn.focus();
+    await act(async () => {
+      clearAuthorBtn.click();
+    });
+    expect(document.activeElement).toBe(findAuthorInput);
+
     act(() => {
       root.unmount();
     });

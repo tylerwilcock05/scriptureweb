@@ -924,6 +924,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                   )}
                   <button
                     type="button"
+                    aria-label="Hide cluster legend"
+                    aria-expanded={true}
                     onClick={() => setShowClusterLegend(false)}
                     className="text-[10px] font-medium text-[#9E9384] hover:text-[#1F1C18]"
                   >
@@ -950,6 +952,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                     >
                       <button
                         type="button"
+                        aria-pressed={Boolean(c.topNodeId && selectedWord === c.topNodeId)}
                         onClick={() => c.topNodeId && onSelectNode(c.topNodeId)}
                         className="flex min-w-0 flex-1 items-center gap-2 px-0.5 py-0.5 text-left text-[11px]"
                       >
@@ -996,6 +999,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           ) : (
             <button
               type="button"
+              aria-label="Show thematic clusters legend"
+              aria-expanded={false}
               onClick={() => setShowClusterLegend(true)}
               className="rounded-full border border-[#E5DDD0] bg-white/92 px-3 py-1.5 text-[11px] font-semibold text-[#5C5347] shadow-sm backdrop-blur-sm hover:text-[#1F1C18]"
             >

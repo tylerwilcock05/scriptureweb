@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -17,7 +17,9 @@ import {
 import {
   buildAuthorBuckets,
   buildDivisionBuckets,
+  getScopeVolumeCategory,
   type AuthorBucket,
+  type ScopeVolumeCategory,
 } from '../analysis/corpusLoader';
 import { useAuthorComparison } from '../hooks/useAuthorComparison';
 import { copyTextToClipboard, downloadTextFile, slugifyFilename } from '../utils/browserActions';
@@ -57,7 +59,7 @@ interface WritersComparisonViewProps {
   onChangeDiffAuthors?: (idA: string, idB: string) => void;
 }
 
-const COMPARE_STARTERS = [
+const DEFAULT_COMPARE_STARTERS = [
   { word: 'faith', label: 'Faith' },
   { word: 'love', label: 'Love' },
   { word: 'grace', label: 'Grace' },
@@ -69,6 +71,35 @@ const COMPARE_STARTERS = [
   { word: 'lord', label: 'Lord' },
   { word: 'peace', label: 'Peace' },
 ];
+
+const COMPARE_STARTERS_BY_VOLUME: Partial<
+  Record<ScopeVolumeCategory, Array<{ word: string; label: string }>>
+> = {
+  ot: [
+    { word: 'lord', label: 'Lord' },
+    { word: 'covenant', label: 'Covenant' },
+    { word: 'mercy', label: 'Mercy' },
+    { word: 'heart', label: 'Heart' },
+    { word: 'truth', label: 'Truth' },
+    { word: 'spirit', label: 'Spirit' },
+    { word: 'righteousness', label: 'Righteousness' },
+    { word: 'peace', label: 'Peace' },
+    { word: 'shepherd', label: 'Shepherd' },
+    { word: 'praise', label: 'Praise' },
+  ],
+  bom: [
+    { word: 'christ', label: 'Christ' },
+    { word: 'faith', label: 'Faith' },
+    { word: 'covenant', label: 'Covenant' },
+    { word: 'repentance', label: 'Repentance' },
+    { word: 'spirit', label: 'Spirit' },
+    { word: 'mercy', label: 'Mercy' },
+    { word: 'atonement', label: 'Atonement' },
+    { word: 'jesus', label: 'Jesus' },
+    { word: 'lord', label: 'Lord' },
+    { word: 'humble', label: 'Humble' },
+  ],
+};
 
 const DIFF_PRESETS: Array<{ label: string; idA: string; idB: string; word?: string }> = [
   { label: 'Paul vs. James', idA: 'bible:Paul', idB: 'bible:James', word: 'faith' },
@@ -291,10 +322,13 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
     [books, scope, bibleAuthors, bomAuthors, bomAuthorMode]
   );
 
+  const authorSearchRef = useRef<HTMLInputElement>(null);
   const [localCompareMode, setLocalCompareMode] = useState<CompareLayoutMode>('grid');
   const [localMinWords, setLocalMinWords] = useState<number>(1000);
   const [localSortMode, setLocalSortMode] = useState<AuthorSortMode>('canonical');
   const [authorSearch, setAuthorSearch] = useState('');
+  const compareStarters =
+    COMPARE_STARTERS_BY_VOLUME[getScopeVolumeCategory(scope)] ?? DEFAULT_COMPARE_STARTERS;
 
   const compareMode = controlledCompareMode ?? localCompareMode;
   const setCompareMode = (mode: CompareLayoutMode) => {
@@ -621,12 +655,15 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
             </div>
 
             <div className="flex flex-wrap gap-1.5 md:max-w-sm md:justify-end">
-              {COMPARE_STARTERS.map((s) => {
-                const active = focalWord.toLowerCase() === s.word;
+              {compareStarters.map((s) => {
+                const active =
+                  focalWord.toLowerCase() === s.word ||
+                  primaryDisplayWord.toLowerCase() === s.word;
                 return (
                   <button
                     key={s.word}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => onSelectWord(s.word)}
                     className={`rounded-full px-2.5 py-1 text-xs font-medium transition ${
                       active
@@ -774,6 +811,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                   <div className="relative">
                     <Search className="pointer-events-none absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2 text-[#9E9384]" />
                     <input
+                      ref={authorSearchRef}
                       type="text"
                       aria-label="Find author"
                       value={authorSearch}
@@ -785,7 +823,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       <button
                         type="button"
                         aria-label="Clear author search"
-                        onClick={() => setAuthorSearch('')}
+                        onClick={() => {
+                          setAuthorSearch('');
+                          authorSearchRef.current?.focus();
+                        }}
                         className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full p-0.5 text-[#8E8273] hover:text-[#1F1C18]"
                       >
                         <X className="h-3 w-3" />
@@ -950,23 +991,28 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
 
                   {availableDiffPresets.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {availableDiffPresets.map((p) => (
-                        <button
-                          key={p.label}
-                          type="button"
-                          onClick={() => {
-                            updateDiffPair(p.idA, p.idB);
-                            if (p.word) onSelectWord(p.word);
-                          }}
-                          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                            diffAuthorAId === p.idA && diffAuthorBId === p.idB
-                              ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
-                              : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#4A4238] hover:border-[#B45309]/50'
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
+                      {availableDiffPresets.map((p) => {
+                        const isPresetActive =
+                          diffAuthorAId === p.idA && diffAuthorBId === p.idB;
+                        return (
+                          <button
+                            key={p.label}
+                            type="button"
+                            aria-pressed={isPresetActive}
+                            onClick={() => {
+                              updateDiffPair(p.idA, p.idB);
+                              if (p.word) onSelectWord(p.word);
+                            }}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                              isPresetActive
+                                ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
+                                : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#4A4238] hover:border-[#B45309]/50'
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
