@@ -889,5 +889,24 @@ describe('UI and worker helpers', () => {
     const charityMatches = rankVocabularySuggestions(vocabSample, 'charity', 4);
     expect(charityMatches[0].item.word).toBe('love');
     expect(charityMatches[0].matchedVariant).toBe('charity');
+
+    // Irregular KJV verb forms fold cleanly into canonical base verbs
+    const irregularCases: Array<[string, string]> = [
+      ['besought', 'beseech'],
+      ['beseecheth', 'beseech'],
+      ['fled', 'flee'],
+      ['fleeth', 'flee'],
+      ['forbad', 'forbid'],
+      ['forbade', 'forbid'],
+      ['slain', 'slay'],
+      ['slew', 'slay'],
+      ['smote', 'smite'],
+      ['smitten', 'smite'],
+    ];
+    for (const [surface, canonical] of irregularCases) {
+      expect(
+        resolveCanonicalWord(surface, { groupWordForms: true, groupKjvConcepts: false })
+      ).toBe(canonical);
+    }
   });
 });

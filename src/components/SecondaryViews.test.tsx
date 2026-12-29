@@ -1636,6 +1636,10 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(
       (container.querySelector('select[aria-label="Compare Author B"]') as HTMLSelectElement).value
     ).toBe('bible:John');
+    expect(container.textContent).toContain('Companions near “jesus” not paired with it in John');
+    expect(
+      container.querySelector('button[aria-label="Read Matthew passages pairing jesus and Christ"]')
+    ).not.toBeNull();
 
     // WritersComparisonView All Authors grid exposes Copy comparison as Markdown button
     await act(async () => {

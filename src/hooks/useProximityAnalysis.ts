@@ -102,6 +102,9 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
       });
       setIsAnalyzing(false);
     };
+    worker.onerror = () => {
+      setIsAnalyzing(false);
+    };
     workerRef.current = worker;
 
     return () => {

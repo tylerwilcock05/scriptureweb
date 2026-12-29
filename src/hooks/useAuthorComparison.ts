@@ -55,6 +55,9 @@ export function useAuthorComparison(
       setDiffContext(data.diffContext);
       setIsComparing(false);
     };
+    worker.onerror = () => {
+      setIsComparing(false);
+    };
     workerRef.current = worker;
 
     return () => {

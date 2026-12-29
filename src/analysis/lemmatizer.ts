@@ -38,6 +38,10 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   believer: 'believer',
   believers: 'believer',
 
+  besought: 'beseech',
+  beseecheth: 'beseech',
+  beseeching: 'beseech',
+
   blessed: 'bless',
   blesseth: 'bless',
   blessing: 'bless',
@@ -113,6 +117,14 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   fed: 'feed',
   feedeth: 'feed',
   feeding: 'feed',
+
+  fled: 'flee',
+  fleeth: 'flee',
+  fleeing: 'flee',
+
+  forbad: 'forbid',
+  forbade: 'forbid',
+  forbiddeth: 'forbid',
 
   forgave: 'forgive',
   forgiven: 'forgive',
@@ -276,6 +288,14 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   sinning: 'sin',
   sins: 'sin',
   sinners: 'sinner',
+
+  slain: 'slay',
+  slew: 'slay',
+  slayeth: 'slay',
+
+  smote: 'smite',
+  smitten: 'smite',
+  smiteth: 'smite',
 
   sat: 'sit',
   sitteth: 'sit',

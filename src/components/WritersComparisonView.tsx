@@ -1068,8 +1068,8 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     Unique to {diffResult.cardA.bucket.name}
                   </h3>
                   <p className="mb-3 text-[11px] text-[#7A6F61]">
-                    Top companions near “{primaryDisplayWord}” not in {diffResult.cardB.bucket.name}’s
-                    top list
+                    Companions near “{primaryDisplayWord}” not paired with it in{' '}
+                    {diffResult.cardB.bucket.name}
                   </p>
                   {diffResult.uniqueA.length === 0 ? (
                     <p className="text-xs text-[#8E8273]">No unique companions found.</p>
@@ -1123,6 +1123,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                           <div className="grid grid-cols-2 gap-1.5 text-[11px]">
                             <button
                               type="button"
+                              aria-label={`Read ${diffResult.cardA.bucket.name} passages pairing ${primaryDisplayWord} and ${displayWord}`}
                               onClick={() =>
                                 onInspectAuthorPair(
                                   diffResult.cardA.bucket,
@@ -1136,6 +1137,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                             </button>
                             <button
                               type="button"
+                              aria-label={`Read ${diffResult.cardB.bucket.name} passages pairing ${primaryDisplayWord} and ${displayWord}`}
                               onClick={() =>
                                 onInspectAuthorPair(
                                   diffResult.cardB.bucket,
@@ -1160,8 +1162,8 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     Unique to {diffResult.cardB.bucket.name}
                   </h3>
                   <p className="mb-3 text-[11px] text-[#7A6F61]">
-                    Top companions near “{primaryDisplayWord}” not in {diffResult.cardA.bucket.name}’s
-                    top list
+                    Companions near “{primaryDisplayWord}” not paired with it in{' '}
+                    {diffResult.cardA.bucket.name}
                   </p>
                   {diffResult.uniqueB.length === 0 ? (
                     <p className="text-xs text-[#8E8273]">No unique companions found.</p>
