@@ -9,6 +9,7 @@ import {
   findEvidencePassages,
   getRelatedWords,
   normalizeToken,
+  resolveQueryWord,
   searchEvidencePassages,
 } from './proximityEngine';
 import {
@@ -158,7 +159,7 @@ describe('KJV lemmatization and concept unification', () => {
 
   it('detects multi-word scriptural phrases and highlights full spans', () => {
     const segments = parseCustomTextToSegments(
-      'Repent, for the kingdom of heaven is preached by Jesus Christ.',
+      'Repent, for the kingdom of heaven is preached by Jesus Christ and Christ Jesus.',
       'PhraseTest'
     );
     const index = buildProximityIndex(segments, {
@@ -169,6 +170,10 @@ describe('KJV lemmatization and concept unification', () => {
 
     expect(index.wordToId.has('kingdom of heaven')).toBe(true);
     expect(index.wordToId.has('jesus christ')).toBe(true);
+    const jcEntry = index.vocabulary[index.wordToId.get('jesus christ')!];
+    expect(jcEntry.frequency).toBe(2);
+    expect(jcEntry.variants).toContain('christ jesus');
+    expect(resolveQueryWord(index, 'Christ Jesus')).toBe('jesus christ');
 
     const rel = getRelatedWords(index, 'kingdom of heaven', 10);
     expect(rel.map((r) => r.word)).toContain('jesus christ');

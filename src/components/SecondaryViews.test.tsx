@@ -3213,6 +3213,84 @@ describe('Secondary components, worker comparison, and data hook', () => {
       'Inspecting passages linking Grace and Peace.'
     );
 
+    // Cross-volume books:... scope shows By Volume in WritersComparisonView and Chapter Reader bookmark has aria-pressed
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Isaiah', abbrev: 'Isa', chapters: [['The Lord is strong.']] },
+            { name: '2 Nephi', abbrev: '2Ne', chapters: [['The Lord is my strength.']] },
+          ]}
+          scope="books:Isaiah,2 Nephi"
+          settings={BASE_INITIAL_SETTINGS}
+          focalWord="lord"
+          bibleAuthors={null}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+        />
+      );
+    });
+    expect(container.textContent).toContain('By Volume');
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[{ name: 'Romans', abbrev: 'Rom', chapters: [['Verse one.']] }]}
+          isCustomScope={false}
+          selectedWord="verse"
+          selectedWordDisplay="Verse"
+          selectedWordFreq={1}
+          focalWord="verse"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { Romans: 1 },
+            matches: [
+              {
+                segmentId: 'Romans:1:1',
+                reference: 'Romans 1:1',
+                bookName: 'Romans',
+                chapter: 1,
+                verse: 1,
+                text: 'Verse one.',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const fullChapBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    await act(async () => {
+      fullChapBtn!.click();
+    });
+    const chBookmark = container.querySelector(
+      '[role="dialog"] button[aria-label="Bookmark Romans 1:1"]'
+    );
+    expect(chBookmark?.getAttribute('aria-pressed')).toBe('false');
+
     act(() => {
       root.unmount();
     });

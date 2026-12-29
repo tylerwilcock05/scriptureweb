@@ -1820,6 +1820,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </button>
                       <button
                         type="button"
+                        aria-pressed={isVerseSaved}
                         onClick={() => onToggleSaveVerse(chapterMatch)}
                         title={isVerseSaved ? 'Saved in Journal' : `Bookmark ${verseRef} in Journal`}
                         aria-label={isVerseSaved ? `Remove ${verseRef} bookmark` : `Bookmark ${verseRef}`}

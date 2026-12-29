@@ -78,6 +78,7 @@ const PHRASES_BY_FIRST_TOKEN = new Map<
   Array<{ tokens: string[]; canonical: string; display: string }>
 >();
 const PHRASE_DISPLAY_BY_CANONICAL = new Map<string, string>();
+const PHRASE_CANONICAL_BY_SURFACE = new Map<string, string>();
 for (const entry of KEY_PHRASES) {
   const first = entry.tokens[0];
   const bucket = PHRASES_BY_FIRST_TOKEN.get(first) ?? [];
@@ -85,6 +86,10 @@ for (const entry of KEY_PHRASES) {
   bucket.sort((a, b) => b.tokens.length - a.tokens.length);
   PHRASES_BY_FIRST_TOKEN.set(first, bucket);
   PHRASE_DISPLAY_BY_CANONICAL.set(entry.canonical, entry.display);
+  const surface = entry.tokens.join(' ');
+  if (surface !== entry.canonical) {
+    PHRASE_CANONICAL_BY_SURFACE.set(surface, entry.canonical);
+  }
 }
 
 function normalizeSingleWord(raw: string): string {
@@ -207,7 +212,11 @@ export function resolveQueryWord(
   const norm = normalizeToken(rawWord);
   if (!norm) return '';
   if (index.wordToId.has(norm)) return norm;
-  if (norm.includes(' ')) return norm;
+  if (norm.includes(' ')) {
+    return index.settings.groupKeyPhrases
+      ? (PHRASE_CANONICAL_BY_SURFACE.get(norm) ?? norm)
+      : norm;
+  }
   return resolveCanonicalWord(norm, {
     groupWordForms: index.settings.groupWordForms,
     groupKjvConcepts: index.settings.groupKjvConcepts,
@@ -284,7 +293,17 @@ export function tokenizeCorpus(
 
       if (settings.groupKeyPhrases) {
         const phraseMatch = matchPhraseAt(rawTokens, tIdx);
-        if (phraseMatch && !stopSet.has(phraseMatch.canonical)) {
+        const rawSurface = phraseMatch
+          ? rawTokens
+              .slice(tIdx, tIdx + phraseMatch.length)
+              .map((t) => t.normalized)
+              .join(' ')
+          : '';
+        if (
+          phraseMatch &&
+          !stopSet.has(phraseMatch.canonical) &&
+          !stopSet.has(rawSurface)
+        ) {
           let id = wordToId.get(phraseMatch.canonical);
           if (id === undefined) {
             id = words.length;
@@ -294,6 +313,9 @@ export function tokenizeCorpus(
             capVotes.push(0);
             midSentenceVotes.push(0);
             variantSets.push(new Set());
+          }
+          if (rawSurface !== phraseMatch.canonical && variantSets[id].size < 12) {
+            variantSets[id].add(rawSurface);
           }
           freqs[id] += 1;
           ids[tIdx] = id;

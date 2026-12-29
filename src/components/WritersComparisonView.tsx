@@ -327,8 +327,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   const [localMinWords, setLocalMinWords] = useState<number>(1000);
   const [localSortMode, setLocalSortMode] = useState<AuthorSortMode>('canonical');
   const [authorSearch, setAuthorSearch] = useState('');
+  const scopeCategory = getScopeVolumeCategory(scope);
+  const isCrossVolumeScope = scopeCategory === 'bible-bom';
   const compareStarters =
-    COMPARE_STARTERS_BY_VOLUME[getScopeVolumeCategory(scope)] ?? DEFAULT_COMPARE_STARTERS;
+    COMPARE_STARTERS_BY_VOLUME[scopeCategory] ?? DEFAULT_COMPARE_STARTERS;
 
   const compareMode = controlledCompareMode ?? localCompareMode;
   const setCompareMode = (mode: CompareLayoutMode) => {
@@ -707,7 +709,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                   }`}
                 >
                   <Layers className="h-3 w-3" />
-                  {scope === 'bible-bom' ? 'By Volume' : 'By Section'}
+                  {isCrossVolumeScope ? 'By Volume' : 'By Section'}
                 </button>
                 <button
                   type="button"
@@ -739,7 +741,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 ) : compareMode === 'divisions' ? (
                   <span className="text-[#9E9384]">
                     Comparing {visibleCards.length} scripture{' '}
-                    {scope === 'bible-bom'
+                    {isCrossVolumeScope
                       ? visibleCards.length === 1
                         ? 'volume'
                         : 'volumes'
