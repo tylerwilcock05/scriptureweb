@@ -54,10 +54,12 @@ export function createAuthorCompareWorkerState() {
   let lastTokenKey = '';
   let lastMatrixKey = '';
   let lastCardsKey = '';
+  let lastDiffKey = '';
 
   let tokenizedEntries: Array<{ id: string; tokenized: TokenizedCorpus }> = [];
   let indexEntries: Array<{ id: string; index: ProximityIndex }> = [];
   let cachedCards: AuthorCardStats[] = [];
+  let cachedDiffContext: AuthorDiffFullContext | null = null;
 
   function buildTokenKey(ver: number, s: AnalysisSettings): string {
     return JSON.stringify([
@@ -99,6 +101,8 @@ export function createAuthorCompareWorkerState() {
         index: countCooccurrences(tokenized, settings.windowSize, settings.respectBoundaries, settings),
       }));
       lastMatrixKey = matrixKey;
+      lastDiffKey = '';
+      cachedDiffContext = null;
     } else {
       indexEntries = indexEntries.map(({ id, index }) => ({
         id,
@@ -146,27 +150,34 @@ export function createAuthorCompareWorkerState() {
     let diffContext: AuthorDiffFullContext | null = null;
     if (msg.diffPair) {
       const [idA, idB] = msg.diffPair;
-      const entryA = indexEntries.find((e) => e.id === idA);
-      const entryB = indexEntries.find((e) => e.id === idB);
-      if (entryA && entryB) {
-        const resA = resolveQueryWord(entryA.index, focalWord);
-        const resB = resolveQueryWord(entryB.index, focalWord);
-        diffContext = {
-          bucketIdA: idA,
-          bucketIdB: idB,
-          fullRelatedA: entryA.index.wordToId.has(resA)
-            ? getRelatedWords(entryA.index, resA, 2000, {
-                minWordFreq: 1,
-                scoringMethod: settings.scoringMethod,
-              })
-            : [],
-          fullRelatedB: entryB.index.wordToId.has(resB)
-            ? getRelatedWords(entryB.index, resB, 2000, {
-                minWordFreq: 1,
-                scoringMethod: settings.scoringMethod,
-              })
-            : [],
-        };
+      const diffKey = `${matrixKey}:${focalWord}:${settings.scoringMethod}:${idA}:${idB}`;
+      if (diffKey === lastDiffKey && cachedDiffContext) {
+        diffContext = cachedDiffContext;
+      } else {
+        const entryA = indexEntries.find((e) => e.id === idA);
+        const entryB = indexEntries.find((e) => e.id === idB);
+        if (entryA && entryB) {
+          const resA = resolveQueryWord(entryA.index, focalWord);
+          const resB = resolveQueryWord(entryB.index, focalWord);
+          diffContext = {
+            bucketIdA: idA,
+            bucketIdB: idB,
+            fullRelatedA: entryA.index.wordToId.has(resA)
+              ? getRelatedWords(entryA.index, resA, 2000, {
+                  minWordFreq: 1,
+                  scoringMethod: settings.scoringMethod,
+                })
+              : [],
+            fullRelatedB: entryB.index.wordToId.has(resB)
+              ? getRelatedWords(entryB.index, resB, 2000, {
+                  minWordFreq: 1,
+                  scoringMethod: settings.scoringMethod,
+                })
+              : [],
+          };
+          lastDiffKey = diffKey;
+          cachedDiffContext = diffContext;
+        }
       }
     }
 

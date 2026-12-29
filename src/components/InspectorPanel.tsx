@@ -717,7 +717,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7A6F61]">
                   Closest Related Words
                 </h3>
-                {relatedWords.length > 0 ? (
+                {relatedWords.length > 0 && (
                   <button
                     type="button"
                     onClick={() =>
@@ -746,8 +746,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </>
                     )}
                   </button>
-                ) : (
-                  <span className="text-[11px] text-[#9E9384]">Click to read verses</span>
                 )}
               </div>
 

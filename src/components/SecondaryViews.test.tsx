@@ -261,26 +261,42 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(swappedRes!.cards).toBe(res!.cards);
     expect(swappedRes!.diffContext?.bucketIdA).toBe('author-b');
     expect(swappedRes!.diffContext?.bucketIdB).toBe('author-a');
+
+    // Changing minWordFreq reuses cached diffContext object without recomputing 2k lists
+    const minFreqRes = state.handleMessage({
+      type: 'QUERY',
+      requestId: 3,
+      settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 3 },
+      focalWord: 'faith',
+      diffPair: ['author-b', 'author-a'],
+    });
+    expect(minFreqRes!.diffContext).toBe(swappedRes!.diffContext);
   });
 
   it('loads NT and Bible authors cleanly via useScriptureData hook', async () => {
     const sampleBook = [{ name: 'John', abbrev: 'John', chapters: [['In the beginning was the Word.']] }];
     const sampleAuthors = { writers: ['John'], chapters: { John: ['John'] } };
     const prevFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => ({
-      ok: true,
-      json: async () => (String(url).includes('bible-authors') ? sampleAuthors : sampleBook),
-    })) as unknown as typeof fetch;
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes('bom-authors')) {
+        return { ok: false, status: 404, json: async () => null };
+      }
+      return {
+        ok: true,
+        json: async () => (String(url).includes('bible-authors') ? sampleAuthors : sampleBook),
+      };
+    });
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     let latestState: ReturnType<typeof useScriptureData> | null = null;
-    function HookReader() {
-      latestState = useScriptureData('all');
+    function HookReader({ scope }: { scope: 'all' | 'bom' | 'bible-bom' }) {
+      latestState = useScriptureData(scope);
       return null;
     }
 
     const root = createRoot(container);
     await act(async () => {
-      root.render(React.createElement(HookReader));
+      root.render(React.createElement(HookReader, { scope: 'all' }));
       await new Promise((r) => setTimeout(r, 30));
     });
 
@@ -288,6 +304,24 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(latestState!.loadError).toBeNull();
     expect(latestState!.ntBooks).toHaveLength(1);
     expect(latestState!.bibleAuthors?.writers).toEqual(['John']);
+
+    // Optional missing bom-authors.json is fetched only once across bom <-> bible-bom transitions
+    await act(async () => {
+      root.render(React.createElement(HookReader, { scope: 'bom' }));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    const bomAuthorsCallsBefore = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('bom-authors')
+    ).length;
+    expect(bomAuthorsCallsBefore).toBe(1);
+    await act(async () => {
+      root.render(React.createElement(HookReader, { scope: 'bible-bom' }));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    const bomAuthorsCallsAfter = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes('bom-authors')
+    ).length;
+    expect(bomAuthorsCallsAfter).toBe(1);
 
     globalThis.fetch = prevFetch;
   });

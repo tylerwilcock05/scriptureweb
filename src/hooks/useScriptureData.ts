@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { scopeRequiresVolumes } from '../analysis/corpusLoader';
 import type {
   BibleAuthorsData,
@@ -10,36 +10,34 @@ import type {
 const DATA_CACHE_NAME = 'scripture-corpus-v1';
 
 async function fetchJsonWithCache<T>(url: string, optional = false): Promise<T | null> {
+  let cache: Cache | null = null;
   try {
     if (typeof caches !== 'undefined') {
-      const cache = await caches.open(DATA_CACHE_NAME);
+      cache = await caches.open(DATA_CACHE_NAME);
       const cached = await cache.match(url);
       if (cached && cached.ok) {
         try {
           return (await cached.json()) as T;
         } catch {
-          // Purge corrupt cache entry before falling back to network fetch
           await cache.delete(url).catch(() => {});
         }
       }
-      const res = await fetch(url);
-      if (!res.ok) {
-        if (optional) return null;
-        throw new Error(`HTTP ${res.status}`);
-      }
-      if (typeof res.clone === 'function') {
-        await cache.put(url, res.clone());
-      }
-      return (await res.json()) as T;
     }
   } catch {
-    // Fall back cleanly to direct network fetch when Cache Storage is unavailable
+    cache = null;
   }
 
   const res = await fetch(url);
   if (!res.ok) {
     if (optional) return null;
     throw new Error(`HTTP ${res.status}`);
+  }
+  if (cache && typeof res.clone === 'function') {
+    try {
+      await cache.put(url, res.clone());
+    } catch {
+      // Ignore cache quota / write errors
+    }
   }
   return (await res.json()) as T;
 }
@@ -55,9 +53,11 @@ export function useScriptureData(scope: ScopePreset) {
   const [loadingVolume, setLoadingVolume] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const bomAuthorsAttemptedRef = useRef(false);
 
   const retryLoad = () => {
     setLoadError(null);
+    bomAuthorsAttemptedRef.current = false;
     if (ntBooks.length === 0) {
       setLoading(true);
     }
@@ -113,7 +113,8 @@ export function useScriptureData(scope: ScopePreset) {
         })
       );
     }
-    if (needsBom && bomAuthors === null) {
+    if (needsBom && bomAuthors === null && !bomAuthorsAttemptedRef.current) {
+      bomAuthorsAttemptedRef.current = true;
       fetches.push(
         fetchJsonWithCache<BomAuthorsData>('/data/bom-authors.json', true)
           .then((data) => {
