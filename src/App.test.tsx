@@ -203,6 +203,38 @@ describe('App full DOM render with KJV New Testament', () => {
     expect(container.textContent).not.toContain('No matching connections found');
     expect(window.location.search).not.toContain('word=father');
 
+    // Empty-state search feedback & modifier-key shortcut guard + drawer focus restore
+    const headerSearchInput = container.querySelector(
+      'input[aria-label="Search word to focus or compare"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      headerSearchInput.focus();
+      inputSetter?.call(headerSearchInput, 'zzznomatch');
+      headerSearchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.querySelector('[role="status"]')?.textContent).toContain(
+      'No active words match'
+    );
+    await act(async () => {
+      headerSearchInput.blur();
+      (document.body as HTMLElement).focus();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true, cancelable: true }));
+    });
+    expect(document.activeElement).not.toBe(headerSearchInput);
+
+    const toggleSettingsBtn = container.querySelector(
+      'button[aria-label="Toggle Settings"]'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      toggleSettingsBtn.click();
+    });
+    expect(container.querySelector('[data-testid="drawer-backdrop"]')).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(container.querySelector('[data-testid="drawer-backdrop"]')).toBeNull();
+    expect(document.activeElement).toBe(toggleSettingsBtn);
+
     expect(errorSpy).not.toHaveBeenCalled();
 
     await act(async () => {

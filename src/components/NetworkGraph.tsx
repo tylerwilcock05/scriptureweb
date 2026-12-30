@@ -412,6 +412,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeEl?.isContentEditable) {
         return;
       }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         keyHandlersRef.current.handleZoomBy(1.25);

@@ -121,6 +121,10 @@ export function App() {
 
   const [showLeftDrawer, setShowLeftDrawer] = useState(false);
   const [showRightDrawer, setShowRightDrawer] = useState(false);
+  const leftDrawerBtnRef = useRef<HTMLButtonElement>(null);
+  const rightDrawerBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerOpenRef = useRef({ left: false, right: false });
+  drawerOpenRef.current = { left: showLeftDrawer, right: showRightDrawer };
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [copiedLink, triggerCopyLink] = useCopyFeedback<boolean>(1800);
   const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,7 +180,21 @@ export function App() {
     diffAuthorB,
   });
 
-  // Keyboard shortcut: '/' focuses word search, Escape closes shortcuts popover
+  const dismissDrawersAndRestoreFocus = () => {
+    const { left, right } = drawerOpenRef.current;
+    setShowLeftDrawer(false);
+    setShowRightDrawer(false);
+    const targetBtn = left
+      ? leftDrawerBtnRef.current
+      : right
+        ? rightDrawerBtnRef.current
+        : null;
+    if (targetBtn && window.getComputedStyle(targetBtn).display !== 'none') {
+      targetBtn.focus();
+    }
+  };
+
+  // Keyboard shortcut: '/' focuses word search, Escape closes popovers/drawers
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const activeEl = document.activeElement as HTMLElement | null;
@@ -185,18 +203,20 @@ export function App() {
         activeEl?.tagName === 'TEXTAREA' ||
         activeEl?.tagName === 'SELECT' ||
         Boolean(activeEl?.isContentEditable);
-      if (e.key === '/' && !isTypingTarget) {
+      const hasModifier = e.metaKey || e.ctrlKey || e.altKey;
+      if (e.key === '/' && !hasModifier && !isTypingTarget) {
         e.preventDefault();
         searchInputRef.current?.focus();
-      } else if (e.key === '?' && !isTypingTarget) {
+      } else if (e.key === '?' && !hasModifier && !isTypingTarget) {
         e.preventDefault();
         setShowShortcuts((v) => !v);
       } else if (e.key === 'Escape') {
         if (document.querySelector('[role="dialog"]')) return;
         setIsSearchOpen(false);
         setShowShortcuts(false);
-        setShowLeftDrawer(false);
-        setShowRightDrawer(false);
+        if (drawerOpenRef.current.left || drawerOpenRef.current.right) {
+          dismissDrawersAndRestoreFocus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -741,6 +761,7 @@ export function App() {
         {/* Brand + Mobile Controls Toggle */}
         <div className="flex items-center gap-2.5">
           <button
+            ref={leftDrawerBtnRef}
             type="button"
             onClick={() => {
               setShowRightDrawer(false);
@@ -824,6 +845,20 @@ export function App() {
               </kbd>
             )}
           </form>
+
+          {isSearchOpen && searchQuery.trim().length > 0 && searchSuggestions.length === 0 && (
+            <div
+              role="status"
+              className="absolute right-0 left-0 z-50 mt-1.5 rounded-xl border border-[#E5DDD0] bg-white px-3.5 py-2.5 text-xs text-[#6E655A] shadow-xl"
+            >
+              <p className="font-semibold text-[#1F1C18]">
+                No active words match &ldquo;{searchQuery.trim()}&rdquo;.
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#8E8273]">
+                Try another word, enable all forms, or lower Min. Word Appearances.
+              </p>
+            </div>
+          )}
 
           {isSearchOpen && searchSuggestions.length > 0 && (
             <div
@@ -1038,6 +1073,7 @@ export function App() {
           </div>
 
           <button
+            ref={rightDrawerBtnRef}
             type="button"
             onClick={() => {
               setShowLeftDrawer(false);
@@ -1059,10 +1095,7 @@ export function App() {
           <div
             data-testid="drawer-backdrop"
             aria-hidden="true"
-            onClick={() => {
-              setShowLeftDrawer(false);
-              setShowRightDrawer(false);
-            }}
+            onClick={dismissDrawersAndRestoreFocus}
             className="fixed inset-x-0 top-[60px] bottom-0 z-30 bg-black/25 backdrop-blur-[1px] lg:hidden"
           />
         )}
