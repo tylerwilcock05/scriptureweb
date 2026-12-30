@@ -6,6 +6,7 @@ import {
   removeCustomDocument,
   type SavedCustomDocument,
 } from '../hooks/useUrlSync';
+import { trapFocusInDialog } from '../utils/browserActions';
 
 interface CustomTextModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
 
@@ -66,7 +68,9 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Tab') {
+        trapFocusInDialog(e, dialogRef.current);
+      } else if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
       }
@@ -130,8 +134,10 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-xs"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-2xl focus:outline-none"
       >
         <div className="flex items-center justify-between border-b border-[#E6DEC8] bg-white px-5 py-4">
           <div>

@@ -30,7 +30,7 @@ import {
 } from '../analysis/corpusLoader';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import { formatJournalMarkdown } from '../hooks/useStudyJournal';
-import { downloadTextFile, slugifyFilename } from '../utils/browserActions';
+import { downloadTextFile, slugifyFilename, trapFocusInDialog } from '../utils/browserActions';
 import type {
   BibleBook,
   EvidenceMatch,
@@ -386,7 +386,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     if (!isReadingChapterOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const { prev, next, stepChapter: step } = chapterKeyStateRef.current;
-      if (e.key === 'Escape') {
+      if (e.key === 'Tab') {
+        trapFocusInDialog(e, chapterDialogRef.current);
+      } else if (e.key === 'Escape') {
         e.preventDefault();
         setReadingChapter(null);
       } else if (e.key === 'ArrowLeft' && prev) {

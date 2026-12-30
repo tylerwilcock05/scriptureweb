@@ -3344,6 +3344,30 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(container.querySelector('[role="dialog"] mark')?.textContent).toBe('Grace');
 
+    // Tab and Shift+Tab stay trapped inside the Chapter Reader dialog
+    const readerDialogEl = container.querySelector('[role="dialog"]') as HTMLElement;
+    const chapterFocusables = Array.from(
+      readerDialogEl.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )
+    );
+    expect(chapterFocusables.length).toBeGreaterThan(1);
+    const firstReaderFocusable = chapterFocusables[0];
+    const lastReaderFocusable = chapterFocusables[chapterFocusables.length - 1];
+    firstReaderFocusable.focus();
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+      );
+    });
+    expect(document.activeElement).toBe(lastReaderFocusable);
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      );
+    });
+    expect(document.activeElement).toBe(firstReaderFocusable);
+
     // useCopyFeedback cancels overlapping timers on rapid copy and cleans up on unmount
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -3409,6 +3433,48 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(document.activeElement).toBe(
       container.querySelector('input[aria-label="Exclude word from analysis"]')
     );
+
+    // WritersComparisonView empty-state "Clear search" restores focus to Find author input
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[{ name: 'Romans', abbrev: 'Rom', chapters: [['faith grace peace hope truth']] }]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="faith"
+          bibleAuthors={{
+            writers: ['Paul'],
+            chapters: { Romans: ['Paul'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+          minAuthorWords={0}
+        />
+      );
+    });
+    const authorFilterEl = container.querySelector(
+      'input[aria-label="Find author"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        authorFilterEl,
+        'nonexistent-writer-xyz'
+      );
+      authorFilterEl.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const emptyClearBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Clear search'
+    ) as HTMLButtonElement;
+    expect(emptyClearBtn).toBeTruthy();
+    emptyClearBtn.focus();
+    await act(async () => {
+      emptyClearBtn.click();
+    });
+    expect(document.activeElement).toBe(authorFilterEl);
 
     act(() => {
       root.unmount();

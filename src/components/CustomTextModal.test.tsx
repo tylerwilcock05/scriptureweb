@@ -252,6 +252,31 @@ describe('CustomTextModal', () => {
       );
     });
     expect(document.activeElement?.id).toBe('custom-title-input');
+
+    // Tab and Shift+Tab keep focus trapped inside the Custom Text dialog
+    const dialogEl = container.querySelector('[role="dialog"]') as HTMLElement;
+    const focusables = Array.from(
+      dialogEl.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      )
+    );
+    expect(focusables.length).toBeGreaterThan(2);
+    const firstFocusable = focusables[0];
+    const lastFocusable = focusables[focusables.length - 1];
+    firstFocusable.focus();
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+      );
+    });
+    expect(document.activeElement).toBe(lastFocusable);
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      );
+    });
+    expect(document.activeElement).toBe(firstFocusable);
+
     act(() => {
       root.render(
         React.createElement(CustomTextModal, {

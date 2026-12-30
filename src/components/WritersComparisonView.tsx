@@ -1260,7 +1260,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       {normalizedAuthorSearch && (
                         <button
                           type="button"
-                          onClick={() => setAuthorSearch('')}
+                          onClick={() => {
+                            setAuthorSearch('');
+                            authorSearchRef.current?.focus();
+                          }}
                           className="rounded-lg border border-[#DFD6C7] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4238] hover:border-[#B45309]"
                         >
                           Clear search
