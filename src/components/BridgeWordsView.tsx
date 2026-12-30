@@ -123,12 +123,19 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
   const svgRef = useRef<SVGSVGElement>(null);
   const inputARef = useRef<HTMLInputElement>(null);
   const inputBRef = useRef<HTMLInputElement>(null);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [inputA, setInputA] = useState(wordA);
   const [inputB, setInputB] = useState(wordB);
   const [openField, setOpenField] = useState<'a' | 'b' | null>(null);
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
   const [hoveredBridge, setHoveredBridge] = useState<string | null>(null);
   const [copiedBridgeMd, setCopiedBridgeMd] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setInputA(wordA);
@@ -377,12 +384,17 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                         }
                         value={cfg.value}
                         onFocus={() => {
+                          if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
                           setOpenField(cfg.field);
                           setActiveSuggestionIdx(0);
                         }}
-                        onBlur={() =>
-                          setTimeout(() => setOpenField((f) => (f === cfg.field ? null : f)), 140)
-                        }
+                        onBlur={() => {
+                          if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+                          blurTimerRef.current = setTimeout(
+                            () => setOpenField((f) => (f === cfg.field ? null : f)),
+                            140
+                          );
+                        }}
                         onKeyDown={(e) => handleFieldKeyDown(cfg.field, cfg.suggestions, e)}
                         onChange={(e) => {
                           cfg.setValue(e.target.value);

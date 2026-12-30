@@ -123,6 +123,15 @@ export function App() {
   const [showRightDrawer, setShowRightDrawer] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shortcutsBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+      if (shortcutsBlurTimerRef.current) clearTimeout(shortcutsBlurTimerRef.current);
+    };
+  }, []);
 
   const {
     ntBooks,
@@ -783,8 +792,14 @@ export function App() {
                   : undefined
               }
               value={searchQuery}
-              onFocus={() => setIsSearchOpen(true)}
-              onBlur={() => setTimeout(() => setIsSearchOpen(false), 160)}
+              onFocus={() => {
+                if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+                setIsSearchOpen(true);
+              }}
+              onBlur={() => {
+                if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+                searchBlurTimerRef.current = setTimeout(() => setIsSearchOpen(false), 160);
+              }}
               onKeyDown={handleSearchKeyDown}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -966,7 +981,10 @@ export function App() {
             <button
               type="button"
               onClick={() => setShowShortcuts((v) => !v)}
-              onBlur={() => setTimeout(() => setShowShortcuts(false), 160)}
+              onBlur={() => {
+                if (shortcutsBlurTimerRef.current) clearTimeout(shortcutsBlurTimerRef.current);
+                shortcutsBlurTimerRef.current = setTimeout(() => setShowShortcuts(false), 160);
+              }}
               title="Keyboard shortcuts"
               aria-label="Keyboard shortcuts"
               aria-expanded={showShortcuts}

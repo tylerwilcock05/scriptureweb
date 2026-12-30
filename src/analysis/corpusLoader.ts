@@ -1247,6 +1247,12 @@ export function filterBooksByScope(books: BibleBook[], scope: ScopePreset): Bibl
     const nameSet = new Set(parseBooksScope(scope));
     return books.filter((b) => nameSet.has(b.name));
   }
+  if (scope.startsWith('lens:')) {
+    const lens = GUIDED_PASSAGE_LENSES.find((l) => l.id === scope.slice(5));
+    if (!lens) return [];
+    const lensBooks = new Set(lens.ranges.map((r) => r.book));
+    return books.filter((b) => lensBooks.has(b.name));
+  }
   return [];
 }
 

@@ -823,6 +823,15 @@ describe('UI and worker helpers', () => {
       null
     ).map((b) => b.id);
     expect(bomDivisionIds).toEqual(['div:bom-small', 'div:bom-abridged']);
+    expect(
+      filterBooksByScope(
+        [
+          { name: 'Matthew', abbrev: 'Mat', chapters: [['Blessed.']] },
+          { name: 'Mark', abbrev: 'Mrk', chapters: [['Beginning.']] },
+        ],
+        'lens:sermon-mount'
+      ).map((b) => b.name)
+    ).toEqual(['Matthew']);
 
     // Compare Two diff with full-vocabulary lookup prevents false "Unique" when shared word sits past top 15
     const item = (word: string, count = 3): RelatedWordItem => ({

@@ -232,16 +232,18 @@ function renderVerseWithTerms(
 }
 
 function collectChapterHighlightTerms(
-  match: EvidenceMatch,
+  match: Pick<EvidenceMatch, 'highlights' | 'text'> | undefined,
   selectedWord: string | null,
   selectedPair: [string, string] | null,
   triadWord: string | null | undefined,
   vocabulary: WordEntry[] | undefined
 ): Array<{ term: string; role: 'a' | 'b' | 'c' }> {
-  const result: Array<{ term: string; role: 'a' | 'b' | 'c' }> = match.highlights.map((hl) => ({
-    term: match.text.slice(hl.start, hl.end).toLowerCase(),
-    role: hl.role,
-  }));
+  const result: Array<{ term: string; role: 'a' | 'b' | 'c' }> = match
+    ? match.highlights.map((hl) => ({
+        term: match.text.slice(hl.start, hl.end).toLowerCase(),
+        role: hl.role,
+      }))
+    : [];
 
   if (!vocabulary || vocabulary.length === 0) return result;
   const vocabByWord = new Map(vocabulary.map((v) => [v.word, v]));
@@ -1616,6 +1618,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     )}
                     <textarea
                       rows={2}
+                      aria-label={`Reflection note for ${entry.reference}`}
                       value={entry.note}
                       onChange={(e) => onUpdateJournalNote(entry.id, e.target.value)}
                       placeholder="Write a personal thought or takeaway..."
@@ -1642,6 +1645,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                 chapter: parsedChapterRef.chapter,
                                 startVerse: parsedChapterRef.startVerse,
                                 endVerse: parsedChapterRef.endVerse,
+                                highlightTerms: collectChapterHighlightTerms(
+                                  undefined,
+                                  selectedWord,
+                                  selectedPair,
+                                  triadWord,
+                                  vocabulary
+                                ),
                               })
                             }
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#92400E] hover:underline"

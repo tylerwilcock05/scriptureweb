@@ -3291,6 +3291,57 @@ describe('Secondary components, worker comparison, and data hook', () => {
     );
     expect(chBookmark?.getAttribute('aria-pressed')).toBe('false');
 
+    // Journal note textarea has aria-label and Journal Full chapter highlights active study word
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[{ name: 'Romans', abbrev: 'Rom', chapters: [['Grace and peace to you.']] }]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[{ id: 0, word: 'grace', displayWord: 'Grace', frequency: 1 }]}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:Romans:1:1',
+              kind: 'verse',
+              reference: 'Romans 1:1',
+              text: 'Grace and peace to you.',
+              note: '',
+              createdAt: '2026-01-01T00:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(
+      container.querySelector('textarea[aria-label="Reflection note for Romans 1:1"]')
+    ).not.toBeNull();
+    const journalChapterBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Full chapter')
+    );
+    await act(async () => {
+      journalChapterBtn!.click();
+    });
+    expect(container.querySelector('[role="dialog"] mark')?.textContent).toBe('Grace');
+
     act(() => {
       root.unmount();
     });
