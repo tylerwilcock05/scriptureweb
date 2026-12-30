@@ -868,6 +868,11 @@ describe('UI and worker helpers', () => {
     expect(new Set(triadMatches.matches[0].highlights.map((h) => h.role))).toEqual(
       new Set(['a', 'b', 'c'])
     );
+    expect(
+      searchEvidencePassages(triadIdx, 'grace', 'peace', {
+        requiredThirdWord: 'nonexistent',
+      }).totalCount
+    ).toBe(0);
 
     // KJV -ieth/-iest inflection folding to -y without false-folding ordinals or priest
     const kjvInflectSegs = [

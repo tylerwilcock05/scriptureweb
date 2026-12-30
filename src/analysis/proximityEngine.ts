@@ -1071,6 +1071,9 @@ export function searchEvidencePassages(
   if (options.requiredThirdWord && idC === undefined) {
     return { matches: [], totalCount: 0, bookCounts: {} };
   }
+  if (options.requiredThirdWord && idC === undefined) {
+    return { matches: [], totalCount: 0, bookCounts: {} };
+  }
 
   const windowSize = Math.max(
     1,

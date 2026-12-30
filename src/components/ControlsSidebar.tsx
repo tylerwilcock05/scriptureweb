@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   ChevronDown,
@@ -105,6 +105,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
   corpusStats,
 }) => {
   const [excludeInput, setExcludeInput] = useState('');
+  const excludeInputRef = useRef<HTMLInputElement>(null);
   const [showGuidedThemes, setShowGuidedThemes] = useState(true);
   const [showMultiBookPicker, setShowMultiBookPicker] = useState(false);
   const [multiBooksSelected, setMultiBooksSelected] = useState<string[]>(() =>
@@ -136,6 +137,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
       });
     }
     setExcludeInput('');
+    excludeInputRef.current?.focus();
   };
 
   const handleRemoveExcludeWord = (word: string) => {
@@ -829,6 +831,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
         <div className="mt-3">
           <form onSubmit={handleAddExcludeWord} className="flex gap-1.5">
             <input
+              ref={excludeInputRef}
               type="text"
               aria-label="Exclude word from analysis"
               value={excludeInput}
@@ -866,7 +869,10 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
               {settings.customStopwords.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => onUpdateSettings({ customStopwords: [] })}
+                  onClick={() => {
+                    onUpdateSettings({ customStopwords: [] });
+                    excludeInputRef.current?.focus();
+                  }}
                   className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-[#8E8273] transition hover:text-[#B84A39]"
                 >
                   Clear all

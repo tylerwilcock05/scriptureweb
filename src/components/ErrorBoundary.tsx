@@ -34,7 +34,10 @@ export class ErrorBoundary extends React.Component<
     if (this.state.error) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] p-6 text-[#1F1C18]">
-          <div className="max-w-lg rounded-2xl border border-[#E5DDD0] bg-white p-6 shadow-sm">
+          <div
+            role="alert"
+            className="max-w-lg rounded-2xl border border-[#E5DDD0] bg-white p-6 shadow-sm"
+          >
             <h1 className="font-serif-editorial text-xl font-semibold text-[#B84A39]">
               Something went wrong
             </h1>

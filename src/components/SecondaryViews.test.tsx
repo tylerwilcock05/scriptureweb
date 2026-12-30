@@ -48,6 +48,7 @@ describe('Secondary components, worker comparison, and data hook', () => {
       root.render(React.createElement(ErrorBoundary, null, React.createElement(Broken)));
     });
 
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Boom test error');
     expect(container.textContent).toContain('Something went wrong');
     expect(container.textContent).toContain('Boom test error');
     expect(container.textContent).toContain('Reload Page');
@@ -3372,6 +3373,42 @@ describe('Secondary components, worker comparison, and data hook', () => {
       await new Promise((r) => setTimeout(r, 30));
     });
     expect(currentCopied).toBeNull();
+
+    // ControlsSidebar restores focus to exclude input after Clear all
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="all"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={{ ...BASE_INITIAL_SETTINGS, customStopwords: ['thee', 'thou'] }}
+          onUpdateSettings={() => {}}
+          viewMode="ego"
+          maxGraphNodes={22}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="grace"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 100, vocabCount: 50, totalTokens: 500 }}
+        />
+      );
+    });
+    const clearAllStopBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Clear all')
+    ) as HTMLButtonElement;
+    clearAllStopBtn.focus();
+    await act(async () => {
+      clearAllStopBtn.click();
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Exclude word from analysis"]')
+    );
 
     act(() => {
       root.unmount();

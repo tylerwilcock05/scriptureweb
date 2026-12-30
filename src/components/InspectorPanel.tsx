@@ -246,8 +246,7 @@ function collectChapterHighlightTerms(
       }))
     : [];
 
-  if (!vocabulary || vocabulary.length === 0) return result;
-  const vocabByWord = new Map(vocabulary.map((v) => [v.word, v]));
+  const vocabByWord = new Map((vocabulary ?? []).map((v) => [v.word, v]));
   const addRoleTerms = (word: string | null | undefined, role: 'a' | 'b' | 'c') => {
     if (!word) return;
     const entry = vocabByWord.get(word);
