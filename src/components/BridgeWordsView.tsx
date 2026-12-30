@@ -15,8 +15,8 @@ import {
 import { getScopeVolumeCategory } from '../analysis/corpusLoader';
 import { normalizeToken } from '../analysis/proximityEngine';
 import { rankVocabularySuggestions } from '../analysis/vocabSearch';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import {
-  copyTextToClipboard,
   downloadTextFile,
   exportSvgDiagram,
   slugifyFilename,
@@ -129,7 +129,7 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
   const [openField, setOpenField] = useState<'a' | 'b' | null>(null);
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(0);
   const [hoveredBridge, setHoveredBridge] = useState<string | null>(null);
-  const [copiedBridgeMd, setCopiedBridgeMd] = useState(false);
+  const [copiedBridgeMd, triggerCopyBridgeMd] = useCopyFeedback<boolean>(1500);
 
   useEffect(() => {
     return () => {
@@ -183,13 +183,9 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
     );
   };
 
-  const handleCopyMarkdown = async () => {
+  const handleCopyMarkdown = () => {
     if (bridges.length === 0) return;
-    const ok = await copyTextToClipboard(formatBridgeMarkdown(displayA, displayB, bridges));
-    if (ok) {
-      setCopiedBridgeMd(true);
-      setTimeout(() => setCopiedBridgeMd(false), 1500);
-    }
+    return triggerCopyBridgeMd(true, formatBridgeMarkdown(displayA, displayB, bridges));
   };
 
   const svgWidth = 820;

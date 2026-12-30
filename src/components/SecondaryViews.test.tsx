@@ -14,6 +14,7 @@ import {
   formatAuthorGridMarkdown,
 } from './WritersComparisonView';
 import { useAuthorComparison } from '../hooks/useAuthorComparison';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import { useProximityAnalysis } from '../hooks/useProximityAnalysis';
 import { useScriptureData } from '../hooks/useScriptureData';
 import { useStudyJournal } from '../hooks/useStudyJournal';
@@ -3341,6 +3342,36 @@ describe('Secondary components, worker comparison, and data hook', () => {
       journalChapterBtn!.click();
     });
     expect(container.querySelector('[role="dialog"] mark')?.textContent).toBe('Grace');
+
+    // useCopyFeedback cancels overlapping timers on rapid copy and cleans up on unmount
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+    let currentCopied: string | null = null;
+    let triggerCopyFn: ((k: string, text: string) => Promise<boolean>) | null = null;
+    const CopyHarness: React.FC = () => {
+      const [copied, triggerCopy] = useCopyFeedback<string>(40);
+      currentCopied = copied;
+      triggerCopyFn = triggerCopy;
+      return null;
+    };
+    await act(async () => {
+      root.render(<CopyHarness />);
+    });
+    await act(async () => {
+      await triggerCopyFn!('first', 'payload-1');
+      await new Promise((r) => setTimeout(r, 25));
+      await triggerCopyFn!('second', 'payload-2');
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    // First 40ms timer was cancelled when 'second' fired at 25ms, so 'second' stays active at 50ms total
+    expect(currentCopied).toBe('second');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(currentCopied).toBeNull();
 
     act(() => {
       root.unmount();

@@ -22,7 +22,8 @@ import {
   type ScopeVolumeCategory,
 } from '../analysis/corpusLoader';
 import { useAuthorComparison } from '../hooks/useAuthorComparison';
-import { copyTextToClipboard, downloadTextFile, slugifyFilename } from '../utils/browserActions';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
+import { downloadTextFile, slugifyFilename } from '../utils/browserActions';
 import type {
   AnalysisSettings,
   AuthorSortMode,
@@ -505,15 +506,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   const primaryDisplayWord =
     authorCards.find((c) => c.wordCount > 0)?.displayWord ?? focalWord;
 
-  const [copiedMode, setCopiedMode] = useState<'grid' | 'diff' | null>(null);
-
-  const copyMarkdownWithFeedback = async (mode: 'grid' | 'diff', markdown: string) => {
-    const ok = await copyTextToClipboard(markdown);
-    if (ok) {
-      setCopiedMode(mode);
-      setTimeout(() => setCopiedMode((cur) => (cur === mode ? null : cur)), 1500);
-    }
-  };
+  const [copiedMode, copyMarkdownWithFeedback] = useCopyFeedback<'grid' | 'diff'>(1500);
 
   const diffResult = useMemo(() => {
     const cardA = authorCards.find((c) => c.bucket.id === diffAuthorAId) ?? authorCards[0];

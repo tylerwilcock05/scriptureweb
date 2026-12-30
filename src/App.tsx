@@ -34,6 +34,7 @@ import { rankVocabularySuggestions } from './analysis/vocabSearch';
 import { ControlsSidebar } from './components/ControlsSidebar';
 import { InspectorPanel } from './components/InspectorPanel';
 import { NetworkGraph } from './components/NetworkGraph';
+import { useCopyFeedback } from './hooks/useCopyFeedback';
 import { useProximityAnalysis } from './hooks/useProximityAnalysis';
 import { useScriptureData } from './hooks/useScriptureData';
 import { useStudyJournal } from './hooks/useStudyJournal';
@@ -47,7 +48,6 @@ import {
   saveCustomText,
   useUrlSync,
 } from './hooks/useUrlSync';
-import { copyTextToClipboard } from './utils/browserActions';
 import type {
   AnalysisSettings,
   AuthorSortMode,
@@ -122,7 +122,7 @@ export function App() {
   const [showLeftDrawer, setShowLeftDrawer] = useState(false);
   const [showRightDrawer, setShowRightDrawer] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedLink, triggerCopyLink] = useCopyFeedback<boolean>(1800);
   const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shortcutsBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -631,13 +631,7 @@ export function App() {
     setViewMode('ego');
   };
 
-  const handleShareLink = async () => {
-    const ok = await copyTextToClipboard(window.location.href);
-    if (ok) {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 1800);
-    }
-  };
+  const handleShareLink = () => triggerCopyLink(true, window.location.href);
 
   const handleExcludeWord = (word: string) => {
     const norm = normalizeToken(word);

@@ -28,8 +28,9 @@ import {
   NT_BOOK_NAMES,
   OT_BOOK_NAMES,
 } from '../analysis/corpusLoader';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import { formatJournalMarkdown } from '../hooks/useStudyJournal';
-import { copyTextToClipboard, downloadTextFile, slugifyFilename } from '../utils/browserActions';
+import { downloadTextFile, slugifyFilename } from '../utils/browserActions';
 import type {
   BibleBook,
   EvidenceMatch,
@@ -308,7 +309,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 }) => {
   const [expandedContextIds, setExpandedContextIds] = useState<Set<string>>(new Set());
   const [hoveredBook, setHoveredBook] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [copiedKey, copyWithFeedback] = useCopyFeedback<string>(1500);
   const [journalQuery, setJournalQuery] = useState('');
   const [journalKindFilter, setJournalKindFilter] = useState<'all' | 'verse' | 'pair' | 'note'>('all');
   const [isAddingNote, setIsAddingNote] = useState(false);
@@ -438,16 +439,6 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       else next.add(segmentId);
       return next;
     });
-  };
-
-  const copyWithFeedback = async (key: string, payload: string) => {
-    const ok = await copyTextToClipboard(payload);
-    if (ok) {
-      setCopiedKey(key);
-      setTimeout(() => {
-        setCopiedKey((cur) => (cur === key ? null : cur));
-      }, 1500);
-    }
   };
 
   const passageHeading =
