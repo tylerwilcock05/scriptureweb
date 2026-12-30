@@ -264,6 +264,20 @@ describe('useUrlSync and URL state persistence', () => {
     window.history.replaceState(null, '', '/?exclude=thee,Thee,lord,');
     expect(readInitialUrlState().settings.customStopwords).toEqual(['thee', 'lord']);
 
+    // Validates parameterized scope URLs and falls back cleanly on unknown/empty targets
+    window.history.replaceState(null, '', '/?scope=book:');
+    expect(readInitialUrlState().scope).toBe('all');
+    window.history.replaceState(null, '', '/?scope=book:NonexistentBook');
+    expect(readInitialUrlState().scope).toBe('all');
+    window.history.replaceState(null, '', '/?scope=books:');
+    expect(readInitialUrlState().scope).toBe('all');
+    window.history.replaceState(null, '', '/?scope=lens:missing-lens');
+    expect(readInitialUrlState().scope).toBe('all');
+    window.history.replaceState(null, '', '/?scope=book:Romans');
+    expect(readInitialUrlState().scope).toBe('book:Romans');
+    window.history.replaceState(null, '', '/?scope=lens:sermon-mount');
+    expect(readInitialUrlState().scope).toBe('lens:sermon-mount');
+
     act(() => {
       root.unmount();
     });

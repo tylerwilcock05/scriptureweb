@@ -3476,6 +3476,40 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(document.activeElement).toBe(authorFilterEl);
 
+    // BridgeWordsView shows empty-state status notice when typing an unmatched word
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[{ id: 0, word: 'grace', displayWord: 'Grace', frequency: 5 }]}
+          bridges={[]}
+          scope="all"
+          wordA="grace"
+          wordB="peace"
+          displayA="Grace"
+          displayB="Peace"
+          hasA={true}
+          hasB={false}
+          onChangePair={() => {}}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    const firstBridgeInput = container.querySelector(
+      'input[aria-label="First bridge word"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      firstBridgeInput.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        firstBridgeInput,
+        'zzznobridge'
+      );
+      firstBridgeInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(container.querySelector('[role="status"]')?.textContent).toContain(
+      'No active words match'
+    );
+
     act(() => {
       root.unmount();
     });

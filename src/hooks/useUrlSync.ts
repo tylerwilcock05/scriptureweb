@@ -1,4 +1,11 @@
 import { useEffect } from 'react';
+import {
+  BOM_BOOK_NAMES,
+  GUIDED_PASSAGE_LENSES,
+  NT_BOOK_NAMES,
+  OT_BOOK_NAMES,
+  parseBooksScope,
+} from '../analysis/corpusLoader';
 import { normalizeToken } from '../analysis/proximityEngine';
 import type {
   AnalysisSettings,
@@ -220,6 +227,41 @@ function parseAuthorSort(val: unknown, fallback: AuthorSortMode): AuthorSortMode
   return val === 'canonical' || val === 'count' || val === 'rate' ? val : fallback;
 }
 
+const KNOWN_BOOK_SET = new Set<string>([
+  ...OT_BOOK_NAMES,
+  ...NT_BOOK_NAMES,
+  ...BOM_BOOK_NAMES,
+]);
+
+function isValidUrlScope(rawScope: string, hasSavedCustomText: boolean): rawScope is ScopePreset {
+  if (
+    rawScope === 'all' ||
+    rawScope === 'bible' ||
+    rawScope === 'ot' ||
+    rawScope === 'bom' ||
+    rawScope === 'bible-bom' ||
+    rawScope === 'gospels' ||
+    rawScope === 'acts' ||
+    rawScope === 'pauline' ||
+    rawScope === 'general'
+  ) {
+    return true;
+  }
+  if (rawScope === 'custom') return hasSavedCustomText;
+  if (rawScope.startsWith('book:')) {
+    return KNOWN_BOOK_SET.has(rawScope.slice(5));
+  }
+  if (rawScope.startsWith('books:')) {
+    const selected = parseBooksScope(rawScope as ScopePreset);
+    return selected.some((name) => KNOWN_BOOK_SET.has(name));
+  }
+  if (rawScope.startsWith('lens:')) {
+    const lensId = rawScope.slice(5);
+    return GUIDED_PASSAGE_LENSES.some((l) => l.id === lensId);
+  }
+  return false;
+}
+
 export function readInitialUrlState(): InitialStudyState {
   const savedCustom = loadSavedCustomText();
   const savedSettings = loadSavedSettings();
@@ -262,21 +304,9 @@ export function readInitialUrlState(): InitialStudyState {
     const focalWord = rawWord || 'jesus';
 
     const rawScope = params.get('scope') ?? 'all';
-    const isValidScope =
-      rawScope === 'all' ||
-      rawScope === 'bible' ||
-      rawScope === 'ot' ||
-      rawScope === 'bom' ||
-      rawScope === 'bible-bom' ||
-      rawScope === 'gospels' ||
-      rawScope === 'acts' ||
-      rawScope === 'pauline' ||
-      rawScope === 'general' ||
-      (rawScope === 'custom' && Boolean(savedCustom.text.trim())) ||
-      rawScope.startsWith('book:') ||
-      rawScope.startsWith('books:') ||
-      rawScope.startsWith('lens:');
-    const scope: ScopePreset = isValidScope ? (rawScope as ScopePreset) : 'all';
+    const scope: ScopePreset = isValidUrlScope(rawScope, Boolean(savedCustom.text.trim()))
+      ? rawScope
+      : 'all';
 
     const authorId = scope === 'custom' ? null : params.get('author') || null;
     const bridgeA = normalizeToken(params.get('bridgeA') ?? '') || 'grace';

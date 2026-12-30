@@ -457,6 +457,14 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                           })}
                         </div>
                       )}
+                      {!isOpen && openField === cfg.field && cfg.value.trim().length > 0 && (
+                        <div
+                          role="status"
+                          className="absolute right-0 left-0 z-40 mt-1 rounded-xl border border-[#E5DDD0] bg-white px-2.5 py-2 text-[11px] text-[#6E655A] shadow-lg"
+                        >
+                          No active words match &ldquo;{cfg.value.trim()}&rdquo;.
+                        </div>
+                      )}
                     </div>
                   </React.Fragment>
                 );
