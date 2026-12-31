@@ -83,6 +83,7 @@ export function createProximityWorkerState() {
   let index: ProximityIndex | null = null;
 
   let authorSegments: CorpusSegment[] | null = null;
+  let authorSegmentsVersion = 0;
   let lastAuthorKey = '';
   let authorIndex: ProximityIndex | null = null;
 
@@ -109,6 +110,7 @@ export function createProximityWorkerState() {
 
     if (msg.type === 'SET_AUTHOR_SEGMENTS') {
       authorSegments = msg.segments;
+      authorSegmentsVersion += 1;
       lastAuthorKey = '';
       authorIndex = null;
       return null;
@@ -189,9 +191,7 @@ export function createProximityWorkerState() {
     let evidenceIdx = index;
     if (msg.useAuthorEvidence && authorSegments) {
       const aKey = JSON.stringify([
-        authorSegments.length,
-        authorSegments[0]?.id,
-        authorSegments[authorSegments.length - 1]?.id,
+        authorSegmentsVersion,
         settings.windowSize,
         settings.respectBoundaries,
         settings.excludeStopwords,

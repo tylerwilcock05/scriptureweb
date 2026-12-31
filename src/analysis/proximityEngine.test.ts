@@ -700,6 +700,32 @@ describe('UI and worker helpers', () => {
       useAuthorEvidence: true,
     });
     expect(authorRes2!.evidenceResult.totalCount).toBe(0);
+
+    // Replacing SET_AUTHOR_SEGMENTS with same length and endpoint IDs busts cache via version bump
+    const updatedAuthorSegs = parseCustomTextToSegments(
+      'Truth and light.\n\nJoyful peace and joy.',
+      'AuthorCacheTest'
+    );
+    expect(
+      state.handleMessage({ type: 'SET_AUTHOR_SEGMENTS', segments: updatedAuthorSegs })
+    ).toBeNull();
+    const authorRes3 = state.handleMessage({
+      type: 'QUERY',
+      requestId: 5,
+      settings: { ...defaultSettings, minWordLength: 3 },
+      viewMode: 'ego',
+      focalWord: 'grace',
+      selectedWord: 'grace',
+      selectedPair: ['joy', 'peace'],
+      bridgePair: ['faith', 'grace'],
+      maxGraphNodesEgo: 10,
+      maxGraphNodesGlobal: 20,
+      includeCrossLinks: true,
+      bookFilter: null,
+      maxPassages: 10,
+      useAuthorEvidence: true,
+    });
+    expect(authorRes3!.evidenceResult.matches[0]?.text).toBe('Joyful peace and joy.');
   });
 
   it('supports canonical passage sort, query filtering, division buckets, and full-chapter retrieval', () => {

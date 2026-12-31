@@ -324,23 +324,27 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       }
     });
 
+    let didDrag = false;
     const dragBehavior = drag<SVGGElement, SimNode>()
-      .on('start', (event, d) => {
+      .on('start', (_event, d) => {
+        didDrag = false;
         if (!d) return;
-        if (!event.active && simulationRef.current && !isPaused) {
-          simulationRef.current.alphaTarget(0.25).restart();
-        }
-        d.fx = d.x;
-        d.fy = d.y;
       })
       .on('drag', (event, d) => {
         if (!d) return;
+        if (!didDrag) {
+          didDrag = true;
+          if (!event.active && simulationRef.current && !isPaused) {
+            simulationRef.current.alphaTarget(0.25).restart();
+          }
+        }
         d.fx = event.x;
         d.fy = event.y;
         setSimState((prev) => ({ ...prev, nodes: [...prev.nodes] }));
       })
       .on('end', (event, d) => {
-        if (!d) return;
+        if (!didDrag || !d) return;
+        didDrag = false;
         if (!event.active && simulationRef.current && !isPaused) {
           simulationRef.current.alphaTarget(0);
         }

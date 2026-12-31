@@ -3754,6 +3754,55 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('input[aria-label="Find author"]')
     );
 
+    // NetworkGraph pure node click without dragging does not trigger drag physics wobble
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'faith', label: 'Faith', frequency: 12, degree: 1, totalStrength: 5, cluster: 0, isFocal: true },
+              { id: 'hope', label: 'Hope', frequency: 7, degree: 1, totalStrength: 4, cluster: 0 },
+            ],
+            links: [
+              {
+                id: 'faith::hope',
+                source: 'faith',
+                target: 'hope',
+                cooccurrenceCount: 4,
+                distanceWeightedScore: 3,
+                pmiScore: 1,
+                score: 3,
+                normalizedWeight: 1,
+                avgDistance: 2,
+                isFocalLink: true,
+              },
+            ],
+            clusterCount: 1,
+          }}
+          viewMode="ego"
+          selectedWord="faith"
+          selectedPair={null}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const hopeNode = container.querySelector('g.graph-node[data-node-id="hope"]') as SVGGElement;
+    expect(hopeNode).toBeTruthy();
+    const initialTransform = hopeNode.getAttribute('transform');
+    await act(async () => {
+      const downEvt = new MouseEvent('mousedown', { bubbles: true });
+      Object.defineProperty(downEvt, 'view', { value: window });
+      const upEvt = new MouseEvent('mouseup', { bubbles: true });
+      Object.defineProperty(upEvt, 'view', { value: window });
+      hopeNode.dispatchEvent(downEvt);
+      window.dispatchEvent(upEvt);
+      hopeNode.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(hopeNode.getAttribute('transform')).toBe(initialTransform);
+
     act(() => {
       root.unmount();
     });
