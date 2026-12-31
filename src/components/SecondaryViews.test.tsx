@@ -3039,6 +3039,20 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(document.activeElement).toBe(
       container.querySelector('button[aria-label="Hide cluster legend"]')
     );
+    await act(async () => {
+      legendIsolateBtn.click();
+    });
+    const escClearBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Clear filter'
+    ) as HTMLButtonElement;
+    escClearBtn.focus();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('button[aria-label="Hide cluster legend"]')
+    );
 
     // WritersComparisonView OT starters, aria-pressed on active starter, and Clear author search focus restoration
     await act(async () => {

@@ -1048,13 +1048,21 @@ export function searchEvidencePassages(
   const sortMode = options.sortMode ?? 'distance';
   const queryNorm = (options.queryFilter ?? '').trim().toLowerCase();
 
-  const matchesQuery = (seg: CorpusSegment, overrideText?: string): boolean => {
+  const matchesQuery = (
+    seg: CorpusSegment,
+    overrideText?: string,
+    extraRef?: string,
+    extraSeg?: CorpusSegment
+  ): boolean => {
     if (!queryNorm) return true;
     const text = overrideText ?? seg.text;
     return (
       text.toLowerCase().includes(queryNorm) ||
       seg.reference.toLowerCase().includes(queryNorm) ||
-      (seg.author?.toLowerCase().includes(queryNorm) ?? false)
+      (seg.author?.toLowerCase().includes(queryNorm) ?? false) ||
+      (extraRef?.toLowerCase().includes(queryNorm) ?? false) ||
+      (extraSeg?.reference.toLowerCase().includes(queryNorm) ?? false) ||
+      (extraSeg?.author?.toLowerCase().includes(queryNorm) ?? false)
     );
   };
 
@@ -1297,7 +1305,8 @@ export function searchEvidencePassages(
           if (crossPairs.length > 0) {
             const sliceSegs = index.segments.slice(sIdx, endIdx + 1);
             const combinedText = sliceSegs.map((s) => s.text).join(' ');
-            if (!matchesQuery(segment, combinedText)) {
+            const crossRef = formatCrossSegmentReference(segment, targetSeg);
+            if (!matchesQuery(segment, combinedText, crossRef, targetSeg)) {
               accumTokens += targetIds.length;
               endIdx += 1;
               continue;
@@ -1346,7 +1355,7 @@ export function searchEvidencePassages(
               highlights.sort((x, y) => x.start - y.start);
               allMatches.push({
                 segmentId: `${segment.id}..${targetSeg.id}`,
-                reference: formatCrossSegmentReference(segment, targetSeg),
+                reference: crossRef,
                 bookName: segment.bookName,
                 chapter: segment.chapter,
                 verse: segment.verse,

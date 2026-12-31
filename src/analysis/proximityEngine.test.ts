@@ -980,5 +980,23 @@ describe('UI and worker helpers', () => {
       'speakers'
     );
     expect(bomFallbackRes.buckets[0]?.segments[0]?.author).toBe('Enos');
+
+    // Cross-segment passage search matches queryFilter against cross-verse ref and second-verse author
+    const crossSegs = [
+      { id: 'Mosiah:3:1', reference: 'Mosiah 3:1', bookName: 'Mosiah', chapter: 3, verse: 1, author: 'King Benjamin', text: 'Receive this grace.' },
+      { id: 'Mosiah:3:2', reference: 'Mosiah 3:2', bookName: 'Mosiah', chapter: 3, verse: 2, author: 'Mormon', text: 'And find peace forever.' },
+    ];
+    const crossIdx = buildProximityIndex(crossSegs, {
+      ...defaultSettings,
+      respectBoundaries: false,
+      windowSize: 6,
+      minWordFreq: 1,
+    });
+    expect(
+      searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: 'Mormon' }).totalCount
+    ).toBe(1);
+    expect(
+      searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: '3:1–2' }).totalCount
+    ).toBe(1);
   });
 });

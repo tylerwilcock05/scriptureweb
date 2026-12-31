@@ -84,6 +84,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const prevIsPausedRef = useRef(false);
   const hideLegendBtnRef = useRef<HTMLButtonElement>(null);
   const showLegendBtnRef = useRef<HTMLButtonElement>(null);
+  const clearFilterBtnRef = useRef<HTMLButtonElement>(null);
 
   const [dimensions, setDimensions] = useState({ width: 820, height: 620 });
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -410,7 +411,11 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return;
       if (e.key === 'Escape' && keyHandlersRef.current.pinnedCluster !== null) {
+        const hadClearFocus = document.activeElement === clearFilterBtnRef.current;
         setPinnedCluster(null);
+        if (hadClearFocus) {
+          requestAnimationFrame(() => hideLegendBtnRef.current?.focus());
+        }
         return;
       }
       const activeEl = document.activeElement as HTMLElement | null;
@@ -928,6 +933,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 <div className="flex items-center gap-2">
                   {pinnedCluster !== null && (
                     <button
+                      ref={clearFilterBtnRef}
                       type="button"
                       onClick={() => {
                         setPinnedCluster(null);
