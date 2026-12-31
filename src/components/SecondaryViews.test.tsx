@@ -4230,6 +4230,47 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('input[aria-label="Exclude word from analysis"]')
     );
 
+    // BridgeWordsView Escape closes open combobox without bubbling to parent handlers
+    const bridgeKeyBubbleSpy = vi.fn();
+    await act(async () => {
+      root.render(
+        <div onKeyDown={bridgeKeyBubbleSpy}>
+          <BridgeWordsView
+            vocabulary={[
+              { id: 0, word: 'grace', displayWord: 'Grace', frequency: 55 },
+              { id: 1, word: 'peace', displayWord: 'Peace', frequency: 40 },
+            ]}
+            bridges={[]}
+            scope="all"
+            wordA="grace"
+            wordB="peace"
+            displayA="Grace"
+            displayB="Peace"
+            hasA={true}
+            hasB={true}
+            onChangePair={() => {}}
+            onInspectBridgeLink={() => {}}
+            onFocusWordInGraph={() => {}}
+          />
+        </div>
+      );
+    });
+    const bridgeEscInput = container.querySelector(
+      'input[aria-label="First bridge word"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      bridgeEscInput.focus();
+    });
+    expect(bridgeEscInput.getAttribute('aria-expanded')).toBe('true');
+    await act(async () => {
+      bridgeEscInput.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+    });
+    expect(bridgeEscInput.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(bridgeEscInput);
+    expect(bridgeKeyBubbleSpy).not.toHaveBeenCalled();
+
     act(() => {
       root.unmount();
     });

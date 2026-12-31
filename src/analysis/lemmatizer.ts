@@ -583,62 +583,46 @@ export function resolveCanonicalWord(
 
   const tryBase = (candidate: string): string | null => {
     if (candidate.length >= 3 && known.has(candidate)) {
+      const resolved = IRREGULAR_AND_CURATED_LEMMAS[candidate] ?? candidate;
       return options.groupKjvConcepts
-        ? (KJV_CONCEPT_SYNONYMS[candidate] ?? candidate)
-        : candidate;
+        ? (KJV_CONCEPT_SYNONYMS[resolved] ?? resolved)
+        : resolved;
     }
     return null;
   };
 
-  // Safe KJV archaic verb endings (-ieth/-iest -> -y, -eth/-est)
+  const tryStemVariants = (stem: string): string | null =>
+    tryBase(stem) ??
+    tryBase(`${stem}e`) ??
+    (stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2]
+      ? tryBase(stem.slice(0, -1))
+      : null);
+
+  // Safe KJV archaic verb endings (-ieth/-iest -> -y, -eth/-est including doubled consonants)
   if ((word.endsWith('ieth') || word.endsWith('iest')) && word.length > 5) {
     const match = tryBase(`${word.slice(0, -4)}y`);
     if (match) return match;
   }
-  if (word.endsWith('eth') && word.length > 5) {
-    const stem = word.slice(0, -3);
-    const match = tryBase(stem) ?? tryBase(`${stem}e`);
-    if (match) return match;
-  }
-  if (word.endsWith('est') && word.length > 5) {
-    const stem = word.slice(0, -3);
-    const match = tryBase(stem) ?? tryBase(`${stem}e`);
+  if ((word.endsWith('eth') || word.endsWith('est')) && word.length > 5) {
+    const match = tryStemVariants(word.slice(0, -3));
     if (match) return match;
   }
 
-  // -ied -> -y (e.g., cried -> cry)
-  if (word.endsWith('ied') && word.length > 4) {
+  // -ied / -ies -> -y (e.g., cried -> cry, mercies -> mercy)
+  if ((word.endsWith('ied') || word.endsWith('ies')) && word.length > 4) {
     const match = tryBase(`${word.slice(0, -3)}y`);
     if (match) return match;
   }
 
-  // -ies -> -y (e.g., mercies -> mercy)
-  if (word.endsWith('ies') && word.length > 4) {
-    const match = tryBase(`${word.slice(0, -3)}y`);
-    if (match) return match;
-  }
-
-  // -ed (e.g., healed -> heal, saved -> save)
+  // -ed (e.g., healed -> heal, saved -> save, stopped -> stop)
   if (word.endsWith('ed') && word.length > 4) {
-    const stem = word.slice(0, -2);
-    const match =
-      tryBase(stem) ??
-      tryBase(`${stem}e`) ??
-      (stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2]
-        ? tryBase(stem.slice(0, -1))
-        : null);
+    const match = tryStemVariants(word.slice(0, -2));
     if (match) return match;
   }
 
-  // -ing (e.g., healing -> heal, loving -> love)
+  // -ing (e.g., healing -> heal, loving -> love, running -> run)
   if (word.endsWith('ing') && word.length > 5) {
-    const stem = word.slice(0, -3);
-    const match =
-      tryBase(stem) ??
-      tryBase(`${stem}e`) ??
-      (stem.length >= 4 && stem[stem.length - 1] === stem[stem.length - 2]
-        ? tryBase(stem.slice(0, -1))
-        : null);
+    const match = tryStemVariants(word.slice(0, -3));
     if (match) return match;
   }
 

@@ -148,7 +148,37 @@ describe('App full DOM render with KJV New Testament', () => {
     const paulSection = Array.from(container.querySelectorAll('main section')).find(
       (sec) => sec.querySelector('h3')?.textContent?.trim() === 'Paul'
     );
-    const paulCompanionBtn = paulSection?.querySelector('button');
+    const explorePaulBtn = Array.from(paulSection?.querySelectorAll('button') ?? []).find((b) =>
+      b.textContent?.includes('Explore Graph')
+    ) as HTMLButtonElement | undefined;
+    expect(explorePaulBtn).toBeDefined();
+    await act(async () => {
+      explorePaulBtn!.click();
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const clearTopAuthorBtn = container.querySelector(
+      'button[title="Clear author filter"]'
+    ) as HTMLButtonElement | null;
+    expect(clearTopAuthorBtn).not.toBeNull();
+    clearTopAuthorBtn!.focus();
+    await act(async () => {
+      clearTopAuthorBtn!.click();
+    });
+    expect(container.querySelector('button[title="Clear author filter"]')).toBeNull();
+    const topSearchEl = container.querySelector(
+      'input[aria-label="Search word to focus or compare"]'
+    ) as HTMLInputElement;
+    expect(document.activeElement).toBe(topSearchEl);
+    topSearchEl.blur();
+
+    await act(async () => {
+      (container.querySelector('button[aria-label="Compare Writers"]') as HTMLButtonElement).click();
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const paulSectionAfter = Array.from(container.querySelectorAll('main section')).find(
+      (sec) => sec.querySelector('h3')?.textContent?.trim() === 'Paul'
+    );
+    const paulCompanionBtn = paulSectionAfter?.querySelector('button');
     expect(paulCompanionBtn).toBeDefined();
     await act(async () => {
       paulCompanionBtn!.click();

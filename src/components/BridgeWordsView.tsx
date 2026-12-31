@@ -231,7 +231,11 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
     e: React.KeyboardEvent<HTMLInputElement>
   ) => {
     if (e.key === 'Escape') {
-      setOpenField(null);
+      if (openField === field) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpenField(null);
+      }
       return;
     }
     if (openField !== field || suggestions.length === 0) return;

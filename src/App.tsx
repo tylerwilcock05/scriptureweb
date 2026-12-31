@@ -1300,7 +1300,10 @@ export function App() {
                     {activeAuthorOption && (
                       <button
                         type="button"
-                        onClick={() => handleChangeSelectedAuthor(null)}
+                        onClick={() => {
+                          handleChangeSelectedAuthor(null);
+                          searchInputRef.current?.focus();
+                        }}
                         title="Clear author filter"
                         className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E] hover:bg-[#FDE68A]"
                       >
