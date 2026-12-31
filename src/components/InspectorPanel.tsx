@@ -322,6 +322,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const passageQueryInputRef = useRef<HTMLInputElement>(null);
   const journalQueryInputRef = useRef<HTMLInputElement>(null);
   const noteTitleInputRef = useRef<HTMLInputElement>(null);
+  const addNoteBtnRef = useRef<HTMLButtonElement>(null);
   const [readingChapter, setReadingChapter] = useState<{
     bookName: string;
     chapter: number;
@@ -507,6 +508,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     setNewNoteTitle('');
     setNewNoteBody('');
     setIsAddingNote(false);
+    requestAnimationFrame(() => addNoteBtnRef.current?.focus());
   };
 
   const handleCopyVerse = (key: string, reference: string, text: string) =>
@@ -1371,6 +1373,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               <div className="flex flex-wrap items-center gap-1.5">
                 {onAddJournalNote && (
                   <button
+                    ref={addNoteBtnRef}
                     type="button"
                     aria-expanded={isAddingNote}
                     onClick={() => setIsAddingNote((prev) => !prev)}
@@ -1445,6 +1448,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       setIsAddingNote(false);
                       setNewNoteTitle('');
                       setNewNoteBody('');
+                      addNoteBtnRef.current?.focus();
                     }}
                     className="rounded-lg px-2.5 py-1 text-[11px] font-medium text-[#6B6156] hover:bg-[#F3ECE0]"
                   >
@@ -1537,8 +1541,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    const hadQuery = Boolean(normalizedJournalQuery);
                     setJournalQuery('');
                     setJournalKindFilter('all');
+                    if (hadQuery) {
+                      journalQueryInputRef.current?.focus();
+                    }
                   }}
                   className="mt-2 rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] hover:border-[#B45309]"
                 >

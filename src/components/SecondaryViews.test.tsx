@@ -3510,6 +3510,81 @@ describe('Secondary components, worker comparison, and data hook', () => {
       'No active words match'
     );
 
+    // InspectorPanel Journal: Cancel add-note restores focus to Add note & Show all entries focuses Journal search
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          vocabulary={[{ id: 0, word: 'grace', displayWord: 'Grace', frequency: 1 }]}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:Romans:1:1',
+              kind: 'verse',
+              reference: 'Romans 1:1',
+              text: 'Grace and peace to you.',
+              note: '',
+              createdAt: '2026-01-01T00:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+          onAddJournalNote={() => {}}
+        />
+      );
+    });
+    const addNoteBtnEl = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Add note')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      addNoteBtnEl.click();
+    });
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('New reflection title');
+    const cancelNoteBtnEl = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Cancel'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      cancelNoteBtnEl.click();
+    });
+    expect(document.activeElement).toBe(addNoteBtnEl);
+
+    const journalSearchEl = container.querySelector(
+      'input[aria-label="Filter study journal entries"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        journalSearchEl,
+        'zzznomatch'
+      );
+      journalSearchEl.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const showAllJournalBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Show all entries'
+    ) as HTMLButtonElement;
+    showAllJournalBtn.focus();
+    await act(async () => {
+      showAllJournalBtn.click();
+    });
+    expect(document.activeElement).toBe(journalSearchEl);
+
     act(() => {
       root.unmount();
     });

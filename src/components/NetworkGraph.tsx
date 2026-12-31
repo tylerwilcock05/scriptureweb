@@ -643,7 +643,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                       tabIndex={0}
                       aria-pressed={isSelectedLink}
                       aria-label={`Inspect connection between ${link.source.label} and ${link.target.label} (${link.cooccurrenceCount} shared passages)`}
-                      className="cursor-pointer focus:outline-none"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B45309]"
                       onMouseEnter={() => setHoveredLinkId(link.id)}
                       onMouseLeave={() => setHoveredLinkId(null)}
                       onFocus={() => setHoveredLinkId(link.id)}
