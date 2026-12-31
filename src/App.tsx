@@ -677,7 +677,19 @@ export function App() {
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
-      setIsSearchOpen(false);
+      if (isSearchOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsSearchOpen(false);
+        return;
+      }
+      if (searchQuery) {
+        e.preventDefault();
+        e.stopPropagation();
+        setSearchQuery('');
+        setSearchActiveIdx(0);
+        return;
+      }
       searchInputRef.current?.blur();
       return;
     }

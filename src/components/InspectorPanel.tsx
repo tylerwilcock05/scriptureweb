@@ -323,6 +323,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const wasChapterOpenRef = useRef(false);
   const passageQueryInputRef = useRef<HTMLInputElement>(null);
   const journalQueryInputRef = useRef<HTMLInputElement>(null);
+  const relatedTabBtnRef = useRef<HTMLButtonElement>(null);
+  const passagesTabBtnRef = useRef<HTMLButtonElement>(null);
   const noteTitleInputRef = useRef<HTMLInputElement>(null);
   const addNoteBtnRef = useRef<HTMLButtonElement>(null);
   const [readingChapter, setReadingChapter] = useState<{
@@ -536,7 +538,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         {onClearAuthorFilter && (
           <button
             type="button"
-            onClick={onClearAuthorFilter}
+            onClick={() => {
+              onClearAuthorFilter();
+              const focusTarget =
+                activeTab === 'passages'
+                  ? (passageQueryInputRef.current ?? passagesTabBtnRef.current)
+                  : relatedTabBtnRef.current;
+              focusTarget?.focus();
+            }}
             className="font-semibold text-[#B45309] hover:underline"
           >
             All authors
@@ -585,6 +594,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       {/* Tab Header */}
       <div className="flex border-b border-[#E6DEC8] bg-white/70 px-2 pt-2.5">
         <button
+          ref={relatedTabBtnRef}
           type="button"
           aria-pressed={activeTab === 'related'}
           onClick={() => onChangeTab('related')}
@@ -598,6 +608,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           Related
         </button>
         <button
+          ref={passagesTabBtnRef}
           type="button"
           aria-pressed={activeTab === 'passages'}
           onClick={() => onChangeTab('passages')}
@@ -1015,7 +1026,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() => onChangeBookFilter(null)}
+                        onClick={() => {
+                          onChangeBookFilter(null);
+                          passageQueryInputRef.current?.focus();
+                        }}
                         className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 font-semibold text-[#92400E] hover:bg-[#FDE68A]"
                       >
                         {bookFilter}
@@ -1572,12 +1586,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const hadQuery = Boolean(normalizedJournalQuery);
                     setJournalQuery('');
                     setJournalKindFilter('all');
-                    if (hadQuery) {
-                      journalQueryInputRef.current?.focus();
-                    }
+                    journalQueryInputRef.current?.focus();
                   }}
                   className="mt-2 rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] hover:border-[#B45309]"
                 >

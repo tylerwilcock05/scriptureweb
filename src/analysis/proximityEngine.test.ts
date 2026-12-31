@@ -964,8 +964,28 @@ describe('UI and worker helpers', () => {
       ['comest', 'come'],
       ['carcases', 'carcase'],
       ['calves', 'calf'],
+      ['careth', 'care'],
+      ['carest', 'care'],
+      ['cared', 'care'],
+      ['jared', 'jared'],
+      ['hareth', 'hareth'],
+      ['zereth', 'zereth'],
+      ['heled', 'heled'],
     ];
-    const stemDecoys = new Set(['com', 'come', 'carcas', 'carcase', 'calve', 'calf']);
+    const stemDecoys = new Set([
+      'com',
+      'come',
+      'carcas',
+      'carcase',
+      'calve',
+      'calf',
+      'car',
+      'care',
+      'jar',
+      'hare',
+      'zer',
+      'hel',
+    ]);
     for (const [surface, canonical] of irregularCases) {
       expect(
         resolveCanonicalWord(surface, {

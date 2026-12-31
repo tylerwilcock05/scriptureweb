@@ -243,6 +243,23 @@ describe('App full DOM render with KJV New Testament', () => {
     expect(container.querySelector('[role="status"]')?.textContent).toContain(
       'No active words match'
     );
+
+    // 3-step Escape on header search: close popover (keep focus) -> clear query (keep focus) -> blur
+    await act(async () => {
+      headerSearchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(headerSearchInput);
+    expect(headerSearchInput.value).toBe('zzznomatch');
+    await act(async () => {
+      headerSearchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(headerSearchInput);
+    expect(headerSearchInput.value).toBe('');
+    await act(async () => {
+      headerSearchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).not.toBe(headerSearchInput);
+
     await act(async () => {
       headerSearchInput.blur();
       (document.body as HTMLElement).focus();

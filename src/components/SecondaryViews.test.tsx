@@ -4017,6 +4017,219 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('input[aria-label="Filter matching passages"]')
     );
 
+    // Book strip filter pill & "All authors" restore focus in Passages and Related tabs
+    const onClearAuthorPassages = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[{ name: 'Romans', abbrev: 'Rom', chapters: [['Grace to you and peace']] }]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { Romans: 1 },
+            matches: [
+              {
+                segmentId: 'Romans:1:7',
+                reference: 'Romans 1:7',
+                bookName: 'Romans',
+                chapter: 1,
+                verse: 7,
+                text: 'Grace to you and peace',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [],
+              },
+            ],
+          }}
+          bookFilter="Romans"
+          activeAuthorName="Paul"
+          onClearAuthorFilter={onClearAuthorPassages}
+          onChangeBookFilter={onBookFilterReset}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          onChangePassageQuery={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const bookChipResetBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Romans' && b.querySelector('svg')
+    ) as HTMLButtonElement;
+    bookChipResetBtn.focus();
+    await act(async () => {
+      bookChipResetBtn.click();
+    });
+    expect(onBookFilterReset).toHaveBeenLastCalledWith(null);
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Filter matching passages"]')
+    );
+
+    const allAuthorsPassagesBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'All authors'
+    ) as HTMLButtonElement;
+    allAuthorsPassagesBtn.focus();
+    await act(async () => {
+      allAuthorsPassagesBtn.click();
+    });
+    expect(onClearAuthorPassages).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Filter matching passages"]')
+    );
+
+    const onClearAuthorRelated = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          activeAuthorName="Paul"
+          onClearAuthorFilter={onClearAuthorRelated}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const allAuthorsRelatedBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'All authors'
+    ) as HTMLButtonElement;
+    allAuthorsRelatedBtn.focus();
+    await act(async () => {
+      allAuthorsRelatedBtn.click();
+    });
+    expect(onClearAuthorRelated).toHaveBeenCalledTimes(1);
+    const relatedTabBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Related')
+    );
+    expect(document.activeElement).toBe(relatedTabBtn);
+
+    // Journal empty category "Show all entries" restores focus to journal search input
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'verse:John:3:16',
+              kind: 'verse',
+              reference: 'John 3:16',
+              text: 'For God so loved the world',
+              note: '',
+              createdAt: '2026-01-01T00:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const notesCategoryBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Notes (0)')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      notesCategoryBtn.click();
+    });
+    const emptyCatShowAllBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Show all entries'
+    ) as HTMLButtonElement;
+    emptyCatShowAllBtn.focus();
+    await act(async () => {
+      emptyCatShowAllBtn.click();
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Filter study journal entries"]')
+    );
+
+    // ControlsSidebar single exclude-chip removal restores focus to exclude word input
+    const onRemoveSingleExclude = vi.fn();
+    await act(async () => {
+      root.render(
+        <ControlsSidebar
+          scope="all"
+          customTitle=""
+          authorOptions={[]}
+          selectedAuthorId={null}
+          onChangeSelectedAuthor={() => {}}
+          onChangeScope={() => {}}
+          onOpenCustomModal={() => {}}
+          settings={{ ...BASE_INITIAL_SETTINGS, customStopwords: ['selah'] }}
+          onUpdateSettings={onRemoveSingleExclude}
+          viewMode="ego"
+          maxGraphNodes={24}
+          onChangeMaxGraphNodes={() => {}}
+          includeCrossLinks={true}
+          onToggleCrossLinks={() => {}}
+          suggestedWords={[]}
+          focalWord="grace"
+          onSelectSuggestedWord={() => {}}
+          corpusStats={{ segmentCount: 1, vocabCount: 1, totalTokens: 1 }}
+        />
+      );
+    });
+    const removeSelahBtn = container.querySelector(
+      'button[aria-label="Remove selah"]'
+    ) as HTMLButtonElement;
+    removeSelahBtn.focus();
+    await act(async () => {
+      removeSelahBtn.click();
+    });
+    expect(onRemoveSingleExclude).toHaveBeenCalledWith({ customStopwords: [] });
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Exclude word from analysis"]')
+    );
+
     act(() => {
       root.unmount();
     });

@@ -145,6 +145,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
     onUpdateSettings({
       customStopwords: settings.customStopwords.filter((w) => w !== word),
     });
+    excludeInputRef.current?.focus();
   };
 
   const activeThemeGroup =

@@ -71,6 +71,12 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   calling: 'call',
   calls: 'call',
 
+  cared: 'care',
+  carest: 'care',
+  careth: 'care',
+  caring: 'care',
+  cares: 'care',
+
   casteth: 'cast',
   casting: 'cast',
 
@@ -464,6 +470,10 @@ const PROTECTED_WORDS = new Set([
   'annas',
   'zered',
   'shared',
+  'jared',
+  'hareth',
+  'zereth',
+  'heled',
   'enos',
   'ammon',
   'amulek',
