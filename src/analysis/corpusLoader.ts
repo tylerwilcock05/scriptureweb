@@ -958,6 +958,7 @@ export function buildAuthorBuckets(
                 bookName: book.name,
                 chapter: chNum,
                 verse: vNum,
+                author: book.name,
                 text: verseText,
               });
               continue;

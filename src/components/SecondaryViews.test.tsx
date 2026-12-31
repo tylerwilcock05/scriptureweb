@@ -3878,6 +3878,43 @@ describe('Secondary components, worker comparison, and data hook', () => {
     Object.defineProperty(navigator, 'clipboard', { value: prevClipboard, configurable: true });
     (document as { execCommand?: (cmd: string) => boolean }).execCommand = prevExecCommand;
 
+    // Compare Two empty state: Include all text lengths restores focus cleanly to Min text select
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [['grace faith peace']] },
+            { name: 'James', abbrev: 'Jas', chapters: [['faith works patience']] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="faith"
+          bibleAuthors={{
+            writers: ['Paul', 'James'],
+            chapters: { Romans: ['Paul'], James: ['James'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="diff"
+        />
+      );
+    });
+    const diffIncludeAllBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Include all text lengths'
+    ) as HTMLButtonElement;
+    expect(diffIncludeAllBtn).toBeTruthy();
+    diffIncludeAllBtn.focus();
+    await act(async () => {
+      diffIncludeAllBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('select[aria-label="Minimum author word count"]')
+    );
+
     act(() => {
       root.unmount();
     });

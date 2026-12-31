@@ -324,6 +324,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
   );
 
   const authorSearchRef = useRef<HTMLInputElement>(null);
+  const minAuthorSelectRef = useRef<HTMLSelectElement>(null);
   const [localCompareMode, setLocalCompareMode] = useState<CompareLayoutMode>('grid');
   const [localMinWords, setLocalMinWords] = useState<number>(1000);
   const [localSortMode, setLocalSortMode] = useState<AuthorSortMode>('canonical');
@@ -787,6 +788,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 <label className="flex items-center gap-1.5 text-[#4A4238]">
                   <span className="text-[11px] font-medium text-[#7A6F61]">Min text:</span>
                   <select
+                    ref={minAuthorSelectRef}
                     aria-label="Minimum author word count"
                     value={minAuthorWords}
                     onChange={(e) => setMinAuthorWords(Number(e.target.value))}
@@ -1209,7 +1211,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
               {!isComparing && excludedSmallCount > 0 && (
                 <button
                   type="button"
-                  onClick={() => setMinAuthorWords(0)}
+                  onClick={() => {
+                    setMinAuthorWords(0);
+                    requestAnimationFrame(() => minAuthorSelectRef.current?.focus());
+                  }}
                   className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
                 >
                   Include all text lengths
@@ -1242,9 +1247,11 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     compareMode === 'grid' &&
                     hideEmptyAuthors &&
                     (normalizedAuthorSearch ? hiddenMatchedZeroCount > 0 : authorCards.length > 0);
-                  const canIncludeSmall = normalizedAuthorSearch
-                    ? hiddenMatchedSmallBuckets.length > 0
-                    : excludedSmallCount > 0;
+                  const canIncludeSmall =
+                    compareMode === 'grid' &&
+                    (normalizedAuthorSearch
+                      ? hiddenMatchedSmallBuckets.length > 0
+                      : excludedSmallCount > 0);
                   if (!canShowZero && !canIncludeSmall && !normalizedAuthorSearch) return null;
                   return (
                     <div className="flex flex-wrap justify-center gap-2">

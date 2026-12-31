@@ -970,5 +970,15 @@ describe('UI and worker helpers', () => {
     const blankTitleSegs = parseCustomTextToSegments('Grace and truth came by Jesus Christ.', '   ');
     expect(blankTitleSegs[0].reference).toBe('Custom Text · Section 1');
     expect(blankTitleSegs[0].bookName).toBe('Custom Text');
+
+    // BoM author bucket fallback preserves bookName as segment author when verse span entry is absent
+    const bomFallbackRes = buildAuthorBuckets(
+      [{ name: 'Enos', abbrev: 'Enos', chapters: [['My soul hungered and I kneeled.']] }],
+      'bom',
+      null,
+      { plateWriters: ['Enos'], speakers: ['Enos'], speakerWordCounts: { Enos: 7 }, books: {} },
+      'speakers'
+    );
+    expect(bomFallbackRes.buckets[0]?.segments[0]?.author).toBe('Enos');
   });
 });
