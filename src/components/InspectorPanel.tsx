@@ -1627,7 +1627,12 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onRemoveJournalEntry(entry.id)}
+                          onClick={() => {
+                            onRemoveJournalEntry(entry.id);
+                            requestAnimationFrame(() =>
+                              (journalQueryInputRef.current ?? addNoteBtnRef.current)?.focus()
+                            );
+                          }}
                           title="Remove entry"
                           aria-label={`Remove ${entry.reference}`}
                           className="rounded-md p-1 text-[#B2A593] hover:bg-[#FEF2F2] hover:text-[#B84A39]"
@@ -1841,7 +1846,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       </sup>
                       {renderVerseWithTerms(cv.text, readingChapter.highlightTerms)}
                     </p>
-                    <div className="mt-0.5 flex shrink-0 items-center gap-0.5 opacity-70 transition group-hover:opacity-100">
+                    <div className="mt-0.5 flex shrink-0 items-center gap-0.5 opacity-70 transition group-hover:opacity-100 group-focus-within:opacity-100">
                       <button
                         type="button"
                         onClick={() => handleCopyVerse(`ch:${segId}`, verseRef, cv.text)}

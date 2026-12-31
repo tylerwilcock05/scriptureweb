@@ -3659,6 +3659,17 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(journalSearchEl.value).toBe('');
     expect(document.activeElement).toBe(journalSearchEl);
 
+    // Removing a journal entry moves focus cleanly back inside Journal controls
+    const removeEntryBtn = container.querySelector(
+      'button[aria-label="Remove Romans 1:1"]'
+    ) as HTMLButtonElement;
+    removeEntryBtn.focus();
+    await act(async () => {
+      removeEntryBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(journalSearchEl);
+
     // WritersComparisonView Escape clears Find author and formats singular/plural match count
     await act(async () => {
       root.render(

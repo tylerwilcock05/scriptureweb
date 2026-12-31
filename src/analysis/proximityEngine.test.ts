@@ -921,6 +921,13 @@ describe('UI and worker helpers', () => {
       ['slew', 'slay'],
       ['smote', 'smite'],
       ['smitten', 'smite'],
+      ['brake', 'break'],
+      ['broken', 'break'],
+      ['breaketh', 'break'],
+      ['holden', 'hold'],
+      ['sware', 'swear'],
+      ['sworn', 'swear'],
+      ['sweareth', 'swear'],
     ];
     for (const [surface, canonical] of irregularCases) {
       expect(

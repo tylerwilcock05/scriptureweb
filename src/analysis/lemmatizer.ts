@@ -52,6 +52,11 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   buyeth: 'buy',
   buying: 'buy',
 
+  brake: 'break',
+  broken: 'break',
+  breaketh: 'break',
+  breaking: 'break',
+
   brought: 'bring',
   bringeth: 'bring',
   bringing: 'bring',
@@ -161,6 +166,7 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   hearing: 'hear',
 
   held: 'hold',
+  holden: 'hold',
   holdeth: 'hold',
   holding: 'hold',
 
@@ -316,6 +322,11 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   suffereth: 'suffer',
   suffering: 'suffer',
   sufferings: 'suffer',
+
+  sware: 'swear',
+  sworn: 'swear',
+  sweareth: 'swear',
+  swearing: 'swear',
 
   taught: 'teach',
   teacheth: 'teach',
