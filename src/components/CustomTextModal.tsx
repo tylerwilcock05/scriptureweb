@@ -198,9 +198,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                       onClick={() => {
                         const remaining = removeCustomDocument(doc.id);
                         setLibrary(remaining);
-                        if (remaining.length === 0) {
-                          titleInputRef.current?.focus();
-                        }
+                        titleInputRef.current?.focus();
                       }}
                       className="rounded-full p-0.5 text-[#9E9384] hover:bg-[#FEF2F2] hover:text-[#B84A39]"
                     >

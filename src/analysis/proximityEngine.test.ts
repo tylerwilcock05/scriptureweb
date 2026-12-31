@@ -1045,10 +1045,37 @@ describe('UI and worker helpers', () => {
     );
     expect(bomFallbackRes.buckets[0]?.segments[0]?.author).toBe('Enos');
 
-    // Cross-segment passage search matches queryFilter against cross-verse ref and second-verse author
+    // Cross-segment passage search matches queryFilter across intermediate verses & preserves combined authors/context
     const crossSegs = [
-      { id: 'Mosiah:3:1', reference: 'Mosiah 3:1', bookName: 'Mosiah', chapter: 3, verse: 1, author: 'King Benjamin', text: 'Receive this grace.' },
-      { id: 'Mosiah:3:2', reference: 'Mosiah 3:2', bookName: 'Mosiah', chapter: 3, verse: 2, author: 'Mormon', text: 'And find peace forever.' },
+      {
+        id: 'Mosiah:3:1',
+        reference: 'Mosiah 3:1',
+        bookName: 'Mosiah',
+        chapter: 3,
+        verse: 1,
+        author: 'King Benjamin',
+        contextPrefix: 'Opening:',
+        text: 'Receive this grace',
+      },
+      {
+        id: 'Mosiah:3:2',
+        reference: 'Mosiah 3:2',
+        bookName: 'Mosiah',
+        chapter: 3,
+        verse: 2,
+        author: 'Alma',
+        text: 'of the',
+      },
+      {
+        id: 'Mosiah:3:3',
+        reference: 'Mosiah 3:3',
+        bookName: 'Mosiah',
+        chapter: 3,
+        verse: 3,
+        author: 'Mormon',
+        contextSuffix: 'Amen.',
+        text: 'peace forever.',
+      },
     ];
     const crossIdx = buildProximityIndex(crossSegs, {
       ...defaultSettings,
@@ -1056,11 +1083,16 @@ describe('UI and worker helpers', () => {
       windowSize: 6,
       minWordFreq: 1,
     });
+    const mormonCross = searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: 'Mormon' });
+    expect(mormonCross.totalCount).toBe(1);
+    expect(mormonCross.matches[0].author).toBe('King Benjamin · Alma · Mormon');
+    expect(mormonCross.matches[0].contextPrefix).toBe('Opening:');
+    expect(mormonCross.matches[0].contextSuffix).toBe('Amen.');
     expect(
-      searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: 'Mormon' }).totalCount
+      searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: 'Alma' }).totalCount
     ).toBe(1);
     expect(
-      searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: '3:1–2' }).totalCount
+      searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: '3:1–3' }).totalCount
     ).toBe(1);
   });
 });

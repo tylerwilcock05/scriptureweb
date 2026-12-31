@@ -1052,17 +1052,24 @@ export function searchEvidencePassages(
     seg: CorpusSegment,
     overrideText?: string,
     extraRef?: string,
-    extraSeg?: CorpusSegment
+    extraSegs?: CorpusSegment[]
   ): boolean => {
     if (!queryNorm) return true;
     const text = overrideText ?? seg.text;
-    return (
+    if (
       text.toLowerCase().includes(queryNorm) ||
       seg.reference.toLowerCase().includes(queryNorm) ||
       (seg.author?.toLowerCase().includes(queryNorm) ?? false) ||
-      (extraRef?.toLowerCase().includes(queryNorm) ?? false) ||
-      (extraSeg?.reference.toLowerCase().includes(queryNorm) ?? false) ||
-      (extraSeg?.author?.toLowerCase().includes(queryNorm) ?? false)
+      (extraRef?.toLowerCase().includes(queryNorm) ?? false)
+    ) {
+      return true;
+    }
+    return (
+      extraSegs?.some(
+        (s) =>
+          s.reference.toLowerCase().includes(queryNorm) ||
+          (s.author?.toLowerCase().includes(queryNorm) ?? false)
+      ) ?? false
     );
   };
 
@@ -1306,7 +1313,7 @@ export function searchEvidencePassages(
             const sliceSegs = index.segments.slice(sIdx, endIdx + 1);
             const combinedText = sliceSegs.map((s) => s.text).join(' ');
             const crossRef = formatCrossSegmentReference(segment, targetSeg);
-            if (!matchesQuery(segment, combinedText, crossRef, targetSeg)) {
+            if (!matchesQuery(segment, combinedText, crossRef, sliceSegs.slice(1))) {
               accumTokens += targetIds.length;
               endIdx += 1;
               continue;
@@ -1352,6 +1359,11 @@ export function searchEvidencePassages(
                 });
               }
 
+              const combinedAuthors = Array.from(
+                new Set(
+                  sliceSegs.map((s) => s.author).filter((a): a is string => Boolean(a))
+                )
+              );
               highlights.sort((x, y) => x.start - y.start);
               allMatches.push({
                 segmentId: `${segment.id}..${targetSeg.id}`,
@@ -1361,8 +1373,10 @@ export function searchEvidencePassages(
                 verse: segment.verse,
                 endChapter: targetSeg.chapter,
                 endVerse: targetSeg.verse,
-                author: segment.author,
+                author: combinedAuthors.length > 0 ? combinedAuthors.join(' · ') : undefined,
                 text: combinedText,
+                contextPrefix: segment.contextPrefix,
+                contextSuffix: targetSeg.contextSuffix,
                 minDistance: minDist,
                 occurrences,
                 highlights,

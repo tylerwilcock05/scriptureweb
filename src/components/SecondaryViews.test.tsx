@@ -4410,6 +4410,78 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(onGraphExclude).toHaveBeenCalledWith('peace');
     expect(document.activeElement?.getAttribute('data-node-id')).toBe('grace');
 
+    // InspectorPanel highlights searched/pair words inside expanded surrounding chapter context verses
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[
+            {
+              name: 'John',
+              abbrev: 'John',
+              chapters: [
+                [],
+                [],
+                [
+                  ...Array.from({ length: 14 }, (_, i) => `Verse ${i + 1}`),
+                  'Whosoever believeth in him should not perish.',
+                  'For God so loved the world with grace.',
+                  'For God sent his Son with grace.',
+                ],
+              ],
+            },
+          ]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={2}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{
+            totalCount: 1,
+            bookCounts: { John: 1 },
+            matches: [
+              {
+                segmentId: 'John:3:16',
+                reference: 'John 3:16',
+                bookName: 'John',
+                chapter: 3,
+                verse: 16,
+                text: 'For God so loved the world with grace.',
+                minDistance: 0,
+                occurrences: [],
+                highlights: [{ start: 32, end: 37, role: 'a' }],
+              },
+            ],
+          }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const expandCtxBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Read in chapter context')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      expandCtxBtn.click();
+    });
+    const highlightedMarks = Array.from(container.querySelectorAll('mark')).map((m) =>
+      m.textContent?.toLowerCase()
+    );
+    expect(highlightedMarks.filter((w) => w === 'grace').length).toBeGreaterThanOrEqual(2);
+
     act(() => {
       root.unmount();
     });

@@ -1203,6 +1203,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                           match.endChapter === match.chapter ? match.endVerse : undefined
                         )
                       : [];
+                  const contextHighlightTerms =
+                    isExpanded && canExpandContext
+                      ? collectChapterHighlightTerms(
+                          match,
+                          selectedWord,
+                          selectedPair,
+                          triadWord,
+                          vocabulary
+                        )
+                      : [];
 
                   return (
                     <article
@@ -1328,7 +1338,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                                     )}
                                   </>
                                 ) : (
-                                  cv.text
+                                  renderVerseWithTerms(cv.text, contextHighlightTerms)
                                 )}
                               </p>
                             );

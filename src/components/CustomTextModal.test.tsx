@@ -292,8 +292,9 @@ describe('CustomTextModal', () => {
     expect(document.activeElement).toBe(triggerBtn);
     triggerBtn.remove();
 
-    // Saved custom text chip exposes aria-pressed and removing last chip returns focus to title input
+    // Saved custom text chip exposes aria-pressed and removing any saved chip restores focus to title input
     window.localStorage.clear();
+    saveCustomText('First Talk', 'Hope abides.');
     saveCustomText('Saved Talk', 'Faith works by love.');
     act(() => {
       root.render(
@@ -310,6 +311,14 @@ describe('CustomTextModal', () => {
       (b) => b.textContent?.trim() === 'Saved Talk'
     ) as HTMLButtonElement;
     expect(savedChipBtn.getAttribute('aria-pressed')).toBe('true');
+    const removeFirstBtn = container.querySelector(
+      'button[aria-label="Remove saved First Talk"]'
+    ) as HTMLButtonElement;
+    removeFirstBtn.focus();
+    act(() => {
+      removeFirstBtn.click();
+    });
+    expect(document.activeElement?.id).toBe('custom-title-input');
     const removeSavedBtn = container.querySelector(
       'button[aria-label="Remove saved Saved Talk"]'
     ) as HTMLButtonElement;
