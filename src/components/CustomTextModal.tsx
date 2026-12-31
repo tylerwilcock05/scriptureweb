@@ -137,7 +137,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
         ref={dialogRef}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-2xl focus:outline-none"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5DDD0] bg-[#FDFBF7] shadow-2xl focus:outline-none"
       >
         <div className="flex items-center justify-between border-b border-[#E6DEC8] bg-white px-5 py-4">
           <div>
@@ -182,6 +182,7 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                   >
                     <button
                       type="button"
+                      aria-pressed={isCurrentDoc}
                       onClick={() => {
                         setTitle(doc.title);
                         setText(doc.text);
@@ -194,7 +195,13 @@ export const CustomTextModal: React.FC<CustomTextModalProps> = ({
                     <button
                       type="button"
                       aria-label={`Remove saved ${doc.title}`}
-                      onClick={() => setLibrary(removeCustomDocument(doc.id))}
+                      onClick={() => {
+                        const remaining = removeCustomDocument(doc.id);
+                        setLibrary(remaining);
+                        if (remaining.length === 0) {
+                          titleInputRef.current?.focus();
+                        }
+                      }}
                       className="rounded-full p-0.5 text-[#9E9384] hover:bg-[#FEF2F2] hover:text-[#B84A39]"
                     >
                       <X className="h-3 w-3" />

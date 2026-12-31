@@ -962,6 +962,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   aria-label="Filter matching passages"
                   value={passageQuery}
                   onChange={(e) => onChangePassageQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && passageQuery) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onChangePassageQuery('');
+                    }
+                  }}
                   placeholder="Filter verses, refs, or author..."
                   className="w-full rounded-xl border border-[#DFD6C7] bg-white py-1.5 pr-7 pl-8 text-xs text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
                 />
@@ -1475,6 +1482,13 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     aria-label="Filter study journal entries"
                     value={journalQuery}
                     onChange={(e) => setJournalQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && journalQuery) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setJournalQuery('');
+                      }
+                    }}
                     placeholder="Search saved verses or notes..."
                     className="w-full rounded-xl border border-[#DFD6C7] bg-white py-1.5 pr-7 pl-8 text-xs text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
                   />

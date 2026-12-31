@@ -3585,6 +3585,67 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(document.activeElement).toBe(journalSearchEl);
 
+    // Pressing Escape inside non-empty Journal filter clears query while keeping focus
+    await act(async () => {
+      journalSearchEl.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        journalSearchEl,
+        'romans'
+      );
+      journalSearchEl.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(journalSearchEl.value).toBe('romans');
+    await act(async () => {
+      journalSearchEl.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+    });
+    expect(journalSearchEl.value).toBe('');
+    expect(document.activeElement).toBe(journalSearchEl);
+
+    // WritersComparisonView Escape clears Find author and formats singular/plural match count
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[{ name: 'Romans', abbrev: 'Rom', chapters: [['grace hope peace']] }]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="grace"
+          bibleAuthors={{
+            writers: ['Paul'],
+            chapters: { Romans: ['Paul'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+          minAuthorWords={0}
+        />
+      );
+    });
+    expect(container.textContent).toContain('Hide 0-match (1 match)');
+    const escAuthorInput = container.querySelector(
+      'input[aria-label="Find author"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      escAuthorInput.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        escAuthorInput,
+        'paul'
+      );
+      escAuthorInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(escAuthorInput.value).toBe('paul');
+    await act(async () => {
+      escAuthorInput.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+    });
+    expect(escAuthorInput.value).toBe('');
+    expect(document.activeElement).toBe(escAuthorInput);
+
     act(() => {
       root.unmount();
     });

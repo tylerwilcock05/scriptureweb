@@ -811,6 +811,12 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       aria-label="Find author"
                       value={authorSearch}
                       onChange={(e) => setAuthorSearch(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape' && authorSearch) {
+                          e.preventDefault();
+                          setAuthorSearch('');
+                        }
+                      }}
                       placeholder="Find author..."
                       className="w-36 rounded-lg border border-[#DFD6C7] bg-white py-1 pr-6 pl-6 text-[11px] text-[#1F1C18] placeholder-[#9E9384] focus:border-[#B45309] focus:outline-none"
                     />
@@ -837,7 +843,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                         onChange={(e) => setHideEmptyAuthors(e.target.checked)}
                         className="h-3.5 w-3.5 rounded accent-[#B45309]"
                       />
-                      <span>Hide 0-match ({cardsWithMatchesCount} match)</span>
+                      <span>
+                        Hide 0-match ({cardsWithMatchesCount}{' '}
+                        {cardsWithMatchesCount === 1 ? 'match' : 'matches'})
+                      </span>
                     </label>
                   )}
 
