@@ -4271,6 +4271,145 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(document.activeElement).toBe(bridgeEscInput);
     expect(bridgeKeyBubbleSpy).not.toHaveBeenCalled();
 
+    // InspectorPanel Related Exclude & Lower Min Freq buttons recover focus cleanly
+    const onExcludeRel = vi.fn();
+    const onLowerMinRel = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[
+            {
+              word: 'peace',
+              displayWord: 'Peace',
+              frequency: 8,
+              score: 5,
+              cooccurrenceCount: 4,
+              avgDistance: 2,
+              distanceWeightedScore: 5,
+              pmiScore: 1,
+            },
+          ]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          onExcludeWord={onExcludeRel}
+          minWordFreq={5}
+          onLowerMinFreq={onLowerMinRel}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const excludePeaceRelBtn = container.querySelector(
+      'button[aria-label="Exclude Peace"]'
+    ) as HTMLButtonElement;
+    excludePeaceRelBtn.focus();
+    await act(async () => {
+      excludePeaceRelBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(onExcludeRel).toHaveBeenCalledWith('peace');
+    const relTabAfterExcl = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Related')
+    );
+    expect(document.activeElement).toBe(relTabAfterExcl);
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={10}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          minWordFreq={5}
+          onLowerMinFreq={onLowerMinRel}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const lowerMinRelBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Lower minimum from 5× to 1×')
+    ) as HTMLButtonElement;
+    lowerMinRelBtn.focus();
+    await act(async () => {
+      lowerMinRelBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(onLowerMinRel).toHaveBeenCalled();
+    const relTabAfterLower = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Related')
+    );
+    expect(document.activeElement).toBe(relTabAfterLower);
+
+    // NetworkGraph floating Exclude button moves focus to remaining graph node
+    const onGraphExclude = vi.fn();
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'grace', label: 'Grace', frequency: 10, degree: 1, totalStrength: 5, cluster: 0, isFocal: true },
+              { id: 'peace', label: 'Peace', frequency: 8, degree: 1, totalStrength: 4, cluster: 1 },
+            ],
+            links: [],
+            clusterCount: 2,
+          }}
+          viewMode="ego"
+          selectedWord="peace"
+          selectedPair={null}
+          onExcludeWord={onGraphExclude}
+          onSelectNode={() => {}}
+          onFocusNode={() => {}}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const excludeGraphNodeBtn = container.querySelector(
+      'button[aria-label="Exclude Peace"]'
+    ) as HTMLButtonElement;
+    excludeGraphNodeBtn.focus();
+    await act(async () => {
+      excludeGraphNodeBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(onGraphExclude).toHaveBeenCalledWith('peace');
+    expect(document.activeElement?.getAttribute('data-node-id')).toBe('grace');
+
     act(() => {
       root.unmount();
     });

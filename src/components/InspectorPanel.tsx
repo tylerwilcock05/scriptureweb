@@ -777,7 +777,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   {minWordFreq && minWordFreq > 1 && onLowerMinFreq && (
                     <button
                       type="button"
-                      onClick={onLowerMinFreq}
+                      onClick={() => {
+                        onLowerMinFreq();
+                        requestAnimationFrame(() => relatedTabBtnRef.current?.focus());
+                      }}
                       className="rounded-lg bg-[#B45309] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs transition hover:bg-[#92400E]"
                     >
                       Lower minimum from {minWordFreq}× to 1×
@@ -825,7 +828,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                         {onExcludeWord && (
                           <button
                             type="button"
-                            onClick={() => onExcludeWord(item.word)}
+                            onClick={() => {
+                              onExcludeWord(item.word);
+                              requestAnimationFrame(() => relatedTabBtnRef.current?.focus());
+                            }}
                             title={`Hide "${item.displayWord}" from analysis`}
                             aria-label={`Exclude ${item.displayWord}`}
                             className="flex shrink-0 items-center justify-center rounded-xl border border-[#EAE2D3] bg-white px-2 text-[#9E9384] transition hover:border-[#B84A39]/50 hover:bg-[#FEF2F2] hover:text-[#B84A39]"

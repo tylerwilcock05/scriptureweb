@@ -977,6 +977,27 @@ describe('UI and worker helpers', () => {
       ['committeth', 'commit'],
       ['leddest', 'lead'],
       ['fulfilleth', 'fulfill'],
+      ['burnt', 'burn'],
+      ['dealt', 'deal'],
+      ['drew', 'draw'],
+      ['drawn', 'draw'],
+      ['driven', 'drive'],
+      ['forgotten', 'forget'],
+      ['gat', 'get'],
+      ['grew', 'grow'],
+      ['hid', 'hide'],
+      ['hidden', 'hide'],
+      ['shook', 'shake'],
+      ['shaken', 'shake'],
+      ['slept', 'sleep'],
+      ['sown', 'sow'],
+      ['spent', 'spend'],
+      ['stolen', 'steal'],
+      ['swept', 'sweep'],
+      ['torn', 'tear'],
+      ['tares', 'tare'],
+      ['threw', 'throw'],
+      ['thrown', 'throw'],
     ];
     const stemDecoys = new Set([
       'com',
@@ -997,6 +1018,7 @@ describe('UI and worker helpers', () => {
       'commit',
       'led',
       'fulfil',
+      'tare',
     ]);
     for (const [surface, canonical] of irregularCases) {
       expect(

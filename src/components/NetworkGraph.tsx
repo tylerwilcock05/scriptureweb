@@ -85,6 +85,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const hideLegendBtnRef = useRef<HTMLButtonElement>(null);
   const showLegendBtnRef = useRef<HTMLButtonElement>(null);
   const clearFilterBtnRef = useRef<HTMLButtonElement>(null);
+  const zoomInBtnRef = useRef<HTMLButtonElement>(null);
 
   const [dimensions, setDimensions] = useState({ width: 820, height: 620 });
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -561,7 +562,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
               {minWordFreq && minWordFreq > 1 && onLowerMinFreq && (
                 <button
                   type="button"
-                  onClick={onLowerMinFreq}
+                  onClick={() => {
+                    onLowerMinFreq();
+                    requestAnimationFrame(() => {
+                      const nextTarget =
+                        svgRef.current?.querySelector<SVGGElement>('g.graph-node') ??
+                        zoomInBtnRef.current;
+                      nextTarget?.focus();
+                    });
+                  }}
                   className="mt-4 rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#92400E]"
                 >
                   Lower minimum from {minWordFreq}× to 1×
@@ -909,7 +918,15 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             {onExcludeWord && (
               <button
                 type="button"
-                onClick={() => onExcludeWord(selectedNode.id)}
+                onClick={() => {
+                  onExcludeWord(selectedNode.id);
+                  requestAnimationFrame(() => {
+                    const nextTarget =
+                      svgRef.current?.querySelector<SVGGElement>('g.graph-node') ??
+                      zoomInBtnRef.current;
+                    nextTarget?.focus();
+                  });
+                }}
                 title={`Hide "${selectedNode.label}" from analysis`}
                 aria-label={`Exclude ${selectedNode.label}`}
                 className="rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-1 text-[#7A6F61] transition hover:border-[#B84A39]/50 hover:bg-[#FEF2F2] hover:text-[#B84A39]"
@@ -1049,6 +1066,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
       {/* Bottom-left Graph Controls */}
       <div className="absolute bottom-4 left-4 flex items-center gap-1 rounded-xl border border-[#E5DDD0] bg-white/92 p-1 shadow-sm backdrop-blur-sm">
         <button
+          ref={zoomInBtnRef}
           type="button"
           onClick={() => handleZoomBy(1.25)}
           title="Zoom in"

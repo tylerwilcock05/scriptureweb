@@ -66,6 +66,11 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   building: 'build',
   builded: 'build',
 
+  burned: 'burn',
+  burnt: 'burn',
+  burneth: 'burn',
+  burning: 'burn',
+
   called: 'call',
   calleth: 'call',
   calling: 'call',
@@ -103,9 +108,22 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   crucifieth: 'crucify',
   crucifying: 'crucify',
 
+  dealt: 'deal',
+  dealeth: 'deal',
+  dealing: 'deal',
+
   died: 'die',
   dieth: 'die',
   dying: 'die',
+
+  drew: 'draw',
+  drawn: 'draw',
+  draweth: 'draw',
+  drawing: 'draw',
+
+  driven: 'drive',
+  driveth: 'drive',
+  driving: 'drive',
 
   drank: 'drink',
   drunk: 'drink',
@@ -152,6 +170,11 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   forsaken: 'forsake',
   forsaketh: 'forsake',
 
+  forgot: 'forget',
+  forgotten: 'forget',
+  forgetteth: 'forget',
+  forgettest: 'forget',
+
   found: 'find',
   findeth: 'find',
   finding: 'find',
@@ -166,6 +189,20 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   giveth: 'give',
   givest: 'give',
   giving: 'give',
+
+  gat: 'get',
+  gotten: 'get',
+  getteth: 'get',
+
+  grew: 'grow',
+  grown: 'grow',
+  groweth: 'grow',
+  growing: 'grow',
+
+  hid: 'hide',
+  hidden: 'hide',
+  hideth: 'hide',
+  hiding: 'hide',
 
   glorified: 'glorify',
   glorifieth: 'glorify',
@@ -296,9 +333,37 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   shewed: 'shew',
   sheweth: 'shew',
   shewing: 'shew',
+  shewn: 'shew',
   showed: 'show',
   showeth: 'show',
   showing: 'show',
+  shown: 'show',
+
+  shook: 'shake',
+  shaken: 'shake',
+  shaketh: 'shake',
+  shaking: 'shake',
+
+  slept: 'sleep',
+  sleepeth: 'sleep',
+  sleeping: 'sleep',
+
+  sowed: 'sow',
+  sown: 'sow',
+  soweth: 'sow',
+  sowing: 'sow',
+
+  spent: 'spend',
+  spendeth: 'spend',
+  spending: 'spend',
+
+  stole: 'steal',
+  stolen: 'steal',
+  stealeth: 'steal',
+  stealing: 'steal',
+
+  swept: 'sweep',
+  sweepeth: 'sweep',
 
   sinned: 'sin',
   sinneth: 'sin',
@@ -348,6 +413,15 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   testified: 'testify',
   testifieth: 'testify',
   testifying: 'testify',
+
+  torn: 'tear',
+  teareth: 'tear',
+  tearing: 'tear',
+
+  threw: 'throw',
+  thrown: 'throw',
+  throweth: 'throw',
+  throwing: 'throw',
 
   took: 'take',
   taken: 'take',
@@ -427,6 +501,7 @@ const KJV_CONCEPT_SYNONYMS: Record<string, string> = {
   shewed: 'show',
   sheweth: 'show',
   shewing: 'show',
+  shewn: 'show',
   saviour: 'savior',
   neighbour: 'neighbor',
   neighbours: 'neighbor',
