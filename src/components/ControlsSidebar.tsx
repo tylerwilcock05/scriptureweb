@@ -482,6 +482,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                       key={item.word}
                       type="button"
                       disabled={!isAvailable}
+                      aria-pressed={isActive}
                       title={
                         isAvailable
                           ? undefined

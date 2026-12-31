@@ -82,6 +82,8 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const zoomBehaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const simulationRef = useRef<Simulation<SimNode, SimLink> | null>(null);
   const prevIsPausedRef = useRef(false);
+  const hideLegendBtnRef = useRef<HTMLButtonElement>(null);
+  const showLegendBtnRef = useRef<HTMLButtonElement>(null);
 
   const [dimensions, setDimensions] = useState({ width: 820, height: 620 });
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -930,10 +932,14 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                     </button>
                   )}
                   <button
+                    ref={hideLegendBtnRef}
                     type="button"
                     aria-label="Hide cluster legend"
                     aria-expanded={true}
-                    onClick={() => setShowClusterLegend(false)}
+                    onClick={() => {
+                      setShowClusterLegend(false);
+                      requestAnimationFrame(() => showLegendBtnRef.current?.focus());
+                    }}
                     className="text-[10px] font-medium text-[#9E9384] hover:text-[#1F1C18]"
                   >
                     Hide
@@ -949,6 +955,12 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                       key={c.cluster}
                       onMouseEnter={() => setHoveredCluster(c.cluster)}
                       onMouseLeave={() => setHoveredCluster(null)}
+                      onFocus={() => setHoveredCluster(c.cluster)}
+                      onBlur={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setHoveredCluster((cur) => (cur === c.cluster ? null : cur));
+                        }
+                      }}
                       className={`flex items-center gap-1 rounded-lg px-1 py-0.5 transition ${
                         isPinned
                           ? 'bg-[#FEF3C7]/75'
@@ -1005,10 +1017,14 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
             </div>
           ) : (
             <button
+              ref={showLegendBtnRef}
               type="button"
               aria-label="Show thematic clusters legend"
               aria-expanded={false}
-              onClick={() => setShowClusterLegend(true)}
+              onClick={() => {
+                setShowClusterLegend(true);
+                requestAnimationFrame(() => hideLegendBtnRef.current?.focus());
+              }}
               className="rounded-full border border-[#E5DDD0] bg-white/92 px-3 py-1.5 text-[11px] font-semibold text-[#5C5347] shadow-sm backdrop-blur-sm hover:text-[#1F1C18]"
             >
               Show Clusters ({clusterSummaries.length})

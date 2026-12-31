@@ -2947,9 +2947,18 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(hideLegendBtn?.getAttribute('aria-expanded')).toBe('true');
     await act(async () => {
       hideLegendBtn!.click();
+      await new Promise((r) => setTimeout(r, 25));
     });
     const showLegendBtn = container.querySelector('button[aria-label="Show thematic clusters legend"]') as HTMLButtonElement | null;
     expect(showLegendBtn?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(showLegendBtn);
+    await act(async () => {
+      showLegendBtn!.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('button[aria-label="Hide cluster legend"]')
+    );
 
     // WritersComparisonView OT starters, aria-pressed on active starter, and Clear author search focus restoration
     await act(async () => {
@@ -3417,12 +3426,18 @@ describe('Secondary components, worker comparison, and data hook', () => {
           includeCrossLinks={true}
           onToggleCrossLinks={() => {}}
           suggestedWords={[]}
-          focalWord="grace"
+          focalWord="jesus"
           onSelectSuggestedWord={() => {}}
           corpusStats={{ segmentCount: 100, vocabCount: 50, totalTokens: 500 }}
         />
       );
     });
+    expect(
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Jesus')?.getAttribute('aria-pressed')
+    ).toBe('true');
+    expect(
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Christ')?.getAttribute('aria-pressed')
+    ).toBe('false');
     const clearAllStopBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Clear all')
     ) as HTMLButtonElement;
