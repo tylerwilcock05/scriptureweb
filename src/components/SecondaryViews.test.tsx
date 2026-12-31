@@ -292,7 +292,7 @@ describe('Secondary components, worker comparison, and data hook', () => {
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     let latestState: ReturnType<typeof useScriptureData> | null = null;
-    function HookReader({ scope }: { scope: 'all' | 'bom' | 'bible-bom' }) {
+    function HookReader({ scope }: { scope: 'all' | 'bom' | 'bible' | 'bible-bom' }) {
       latestState = useScriptureData(scope);
       return null;
     }
@@ -325,6 +325,28 @@ describe('Secondary components, worker comparison, and data hook', () => {
       String(u).includes('bom-authors')
     ).length;
     expect(bomAuthorsCallsAfter).toBe(1);
+
+    // Unmounting aborts in-flight volume fetches via AbortSignal
+    let capturedOtSignal: AbortSignal | undefined;
+    globalThis.fetch = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).includes('old-testament')) {
+        capturedOtSignal = init?.signal ?? undefined;
+        return new Promise<Response>(() => {});
+      }
+      return Promise.resolve({ ok: true, json: async () => [] } as Response);
+    }) as typeof fetch;
+    const abortContainer = document.createElement('div');
+    const abortRoot = createRoot(abortContainer);
+    await act(async () => {
+      abortRoot.render(React.createElement(HookReader, { scope: 'bible' }));
+      await new Promise((r) => setTimeout(r, 15));
+    });
+    expect(capturedOtSignal).toBeDefined();
+    expect(capturedOtSignal?.aborted).toBe(false);
+    act(() => {
+      abortRoot.unmount();
+    });
+    expect(capturedOtSignal?.aborted).toBe(true);
 
     globalThis.fetch = prevFetch;
   });
@@ -3506,6 +3528,28 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(document.activeElement).toBe(
       container.querySelector('input[aria-label="Exclude word from analysis"]')
     );
+
+    // ControlsSidebar Multi-Book Clear button returns focus cleanly to Combine Multiple Books toggle
+    const combineBooksBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Combine Multiple Books')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      combineBooksBtn.click();
+    });
+    const presetCrossBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Isaiah + 2 Nephi')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      presetCrossBtn.click();
+    });
+    const clearMultiBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Clear'
+    ) as HTMLButtonElement;
+    clearMultiBtn.focus();
+    await act(async () => {
+      clearMultiBtn.click();
+    });
+    expect(document.activeElement).toBe(combineBooksBtn);
 
     // WritersComparisonView empty-state "Clear search" restores focus to Find author input
     await act(async () => {

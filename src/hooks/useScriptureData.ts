@@ -9,7 +9,11 @@ import type {
 
 const DATA_CACHE_NAME = 'scripture-corpus-v1';
 
-async function fetchJsonWithCache<T>(url: string, optional = false): Promise<T | null> {
+async function fetchJsonWithCache<T>(
+  url: string,
+  optional = false,
+  signal?: AbortSignal
+): Promise<T | null> {
   let cache: Cache | null = null;
   try {
     if (typeof caches !== 'undefined') {
@@ -27,7 +31,7 @@ async function fetchJsonWithCache<T>(url: string, optional = false): Promise<T |
     cache = null;
   }
 
-  const res = await fetch(url);
+  const res = await fetch(url, signal ? { signal } : undefined);
   if (!res.ok) {
     if (optional) return null;
     throw new Error(`HTTP ${res.status}`);
@@ -68,12 +72,19 @@ export function useScriptureData(scope: ScopePreset) {
   useEffect(() => {
     if (ntBooks.length > 0) return;
     let active = true;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     Promise.all([
-      fetchJsonWithCache<BibleBook[]>('/data/kjv-new-testament.json').then((data) => {
-        if (!data) throw new Error('Empty New Testament response');
-        return data;
-      }),
-      fetchJsonWithCache<BibleAuthorsData>('/data/bible-authors.json', true).catch(() => null),
+      fetchJsonWithCache<BibleBook[]>('/data/kjv-new-testament.json', false, controller?.signal).then(
+        (data) => {
+          if (!data) throw new Error('Empty New Testament response');
+          return data;
+        }
+      ),
+      fetchJsonWithCache<BibleAuthorsData>(
+        '/data/bible-authors.json',
+        true,
+        controller?.signal
+      ).catch(() => null),
     ])
       .then(([ntData, authorsData]) => {
         if (!active) return;
@@ -88,12 +99,14 @@ export function useScriptureData(scope: ScopePreset) {
       });
     return () => {
       active = false;
+      controller?.abort();
     };
   }, [ntBooks.length, retryKey]);
 
   // Lazy-load Old Testament & Book of Mormon volumes + BoM authorship map on demand
   useEffect(() => {
     const { needsOt, needsBom } = scopeRequiresVolumes(scope);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const fetches: Array<Promise<void>> = [];
     let nextOt: BibleBook[] | undefined;
     let nextBom: BibleBook[] | undefined;
@@ -101,14 +114,22 @@ export function useScriptureData(scope: ScopePreset) {
 
     if (needsOt && otBooks === null) {
       fetches.push(
-        fetchJsonWithCache<BibleBook[]>('/data/kjv-old-testament.json').then((data) => {
+        fetchJsonWithCache<BibleBook[]>(
+          '/data/kjv-old-testament.json',
+          false,
+          controller?.signal
+        ).then((data) => {
           if (data) nextOt = data;
         })
       );
     }
     if (needsBom && bomBooks === null) {
       fetches.push(
-        fetchJsonWithCache<BibleBook[]>('/data/book-of-mormon.json').then((data) => {
+        fetchJsonWithCache<BibleBook[]>(
+          '/data/book-of-mormon.json',
+          false,
+          controller?.signal
+        ).then((data) => {
           if (data) nextBom = data;
         })
       );
@@ -116,7 +137,7 @@ export function useScriptureData(scope: ScopePreset) {
     if (needsBom && bomAuthors === null && !bomAuthorsAttemptedRef.current) {
       bomAuthorsAttemptedRef.current = true;
       fetches.push(
-        fetchJsonWithCache<BomAuthorsData>('/data/bom-authors.json', true)
+        fetchJsonWithCache<BomAuthorsData>('/data/bom-authors.json', true, controller?.signal)
           .then((data) => {
             if (data) nextBomAuthors = data;
           })
@@ -149,6 +170,7 @@ export function useScriptureData(scope: ScopePreset) {
 
     return () => {
       active = false;
+      controller?.abort();
     };
   }, [scope, otBooks, bomBooks, bomAuthors, retryKey]);
 

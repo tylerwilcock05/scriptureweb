@@ -37,9 +37,13 @@ self.addEventListener('fetch', (event) => {
       caches.open(DATA_CACHE).then(async (cache) => {
         const hit = await cache.match(request);
         if (hit) return hit;
-        const fresh = await fetch(request);
-        if (fresh.ok) cache.put(request, fresh.clone());
-        return fresh;
+        try {
+          const fresh = await fetch(request);
+          if (fresh.ok) cache.put(request, fresh.clone());
+          return fresh;
+        } catch {
+          return Response.error();
+        }
       })
     );
     return;
@@ -50,9 +54,13 @@ self.addEventListener('fetch', (event) => {
       caches.open(SHELL_CACHE).then(async (cache) => {
         const hit = await cache.match(request);
         if (hit) return hit;
-        const fresh = await fetch(request);
-        if (fresh.ok) cache.put(request, fresh.clone());
-        return fresh;
+        try {
+          const fresh = await fetch(request);
+          if (fresh.ok) cache.put(request, fresh.clone());
+          return fresh;
+        } catch {
+          return Response.error();
+        }
       })
     );
     return;

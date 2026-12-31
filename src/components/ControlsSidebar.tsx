@@ -106,6 +106,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
 }) => {
   const [excludeInput, setExcludeInput] = useState('');
   const excludeInputRef = useRef<HTMLInputElement>(null);
+  const multiBookToggleRef = useRef<HTMLButtonElement>(null);
   const [showGuidedThemes, setShowGuidedThemes] = useState(true);
   const [showMultiBookPicker, setShowMultiBookPicker] = useState(false);
   const [multiBooksSelected, setMultiBooksSelected] = useState<string[]>(() =>
@@ -265,6 +266,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
         {/* Multi-Book Cross-Scripture Combination Picker */}
         <div className="mt-2">
           <button
+            ref={multiBookToggleRef}
             type="button"
             aria-expanded={showMultiBookPicker}
             onClick={() => setShowMultiBookPicker((v) => !v)}
@@ -360,7 +362,10 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
                 {multiBooksSelected.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setMultiBooksSelected([])}
+                    onClick={() => {
+                      setMultiBooksSelected([]);
+                      multiBookToggleRef.current?.focus();
+                    }}
                     className="rounded-lg border border-[#DFD6C7] bg-white px-2 py-1 text-[11px] font-medium text-[#6E655A] transition hover:border-[#B45309] hover:text-[#92400E]"
                   >
                     Clear
