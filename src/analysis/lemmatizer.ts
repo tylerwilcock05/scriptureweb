@@ -88,6 +88,11 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   commands: 'command',
   commandments: 'commandment',
 
+  cometh: 'come',
+  comest: 'come',
+  coming: 'come',
+  comings: 'come',
+
   crucified: 'crucify',
   crucifieth: 'crucify',
   crucifying: 'crucify',
@@ -372,6 +377,8 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   apostles: 'apostle',
   brethren: 'brother',
   brothers: 'brother',
+  calves: 'calf',
+  carcases: 'carcase',
   children: 'child',
   churches: 'church',
   cities: 'city',

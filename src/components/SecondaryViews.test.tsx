@@ -3929,6 +3929,94 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('select[aria-label="Minimum author word count"]')
     );
 
+    // InspectorPanel Passages empty-state "Show all books" and "View alone" restore focus to passage filter input
+    const onBookFilterReset = vi.fn();
+    const onPairReset = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={['grace', 'peace']}
+          selectedPairDisplays={['Grace', 'Peace']}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter="Romans"
+          onChangeBookFilter={onBookFilterReset}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={onPairReset}
+          onChangePassageQuery={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const emptyStatePassageFilterInput = container.querySelector(
+      'input[aria-label="Filter matching passages"]'
+    ) as HTMLInputElement;
+    const showAllBooksBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Show all books'
+    ) as HTMLButtonElement;
+    showAllBooksBtn.focus();
+    await act(async () => {
+      showAllBooksBtn.click();
+    });
+    expect(onBookFilterReset).toHaveBeenCalledWith(null);
+    expect(document.activeElement).toBe(emptyStatePassageFilterInput);
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={['grace', 'peace']}
+          selectedPairDisplays={['Grace', 'Peace']}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={onBookFilterReset}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={onPairReset}
+          onChangePassageQuery={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const viewAloneBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('View “Grace” alone')
+    ) as HTMLButtonElement;
+    viewAloneBtn.focus();
+    await act(async () => {
+      viewAloneBtn.click();
+    });
+    expect(onPairReset).toHaveBeenCalled();
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Filter matching passages"]')
+    );
+
     act(() => {
       root.unmount();
     });

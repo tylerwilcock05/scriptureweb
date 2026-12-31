@@ -959,10 +959,20 @@ describe('UI and worker helpers', () => {
       ['sware', 'swear'],
       ['sworn', 'swear'],
       ['sweareth', 'swear'],
+      ['coming', 'come'],
+      ['cometh', 'come'],
+      ['comest', 'come'],
+      ['carcases', 'carcase'],
+      ['calves', 'calf'],
     ];
+    const stemDecoys = new Set(['com', 'come', 'carcas', 'carcase', 'calve', 'calf']);
     for (const [surface, canonical] of irregularCases) {
       expect(
-        resolveCanonicalWord(surface, { groupWordForms: true, groupKjvConcepts: false })
+        resolveCanonicalWord(surface, {
+          groupWordForms: true,
+          groupKjvConcepts: false,
+          knownVocab: stemDecoys,
+        })
       ).toBe(canonical);
     }
 

@@ -1114,7 +1114,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     <p>No matches found in {bookFilter}.</p>
                     <button
                       type="button"
-                      onClick={() => onChangeBookFilter(null)}
+                      onClick={() => {
+                        onChangeBookFilter(null);
+                        passageQueryInputRef.current?.focus();
+                      }}
                       className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold text-[#92400E] transition hover:border-[#B45309] hover:bg-[#FEF3C7]"
                     >
                       Show all books
@@ -1145,7 +1148,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </p>
                     <button
                       type="button"
-                      onClick={onClearPair}
+                      onClick={() => {
+                        onClearPair();
+                        passageQueryInputRef.current?.focus();
+                      }}
                       className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold text-[#92400E] transition hover:border-[#B45309] hover:bg-[#FEF3C7]"
                     >
                       View “{selectedWordDisplay ?? selectedPairDisplays[0]}” alone
