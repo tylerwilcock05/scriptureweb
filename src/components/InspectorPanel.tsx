@@ -317,6 +317,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const targetVerseRef = useRef<HTMLParagraphElement>(null);
   const chapterScrollRef = useRef<HTMLDivElement>(null);
   const chapterDialogRef = useRef<HTMLDivElement>(null);
+  const prevChapterBtnRef = useRef<HTMLButtonElement>(null);
+  const nextChapterBtnRef = useRef<HTMLButtonElement>(null);
   const chapterPrevFocusRef = useRef<HTMLElement | null>(null);
   const wasChapterOpenRef = useRef(false);
   const passageQueryInputRef = useRef<HTMLInputElement>(null);
@@ -392,10 +394,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       } else if (e.key === 'Escape') {
         e.preventDefault();
         setReadingChapter(null);
-      } else if (e.key === 'ArrowLeft' && prev) {
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key === 'ArrowLeft' && prev) {
         e.preventDefault();
         step(prev);
-      } else if (e.key === 'ArrowRight' && next) {
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key === 'ArrowRight' && next) {
         e.preventDefault();
         step(next);
       }
@@ -403,6 +405,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isReadingChapterOpen]);
+
+  useEffect(() => {
+    if (!readingChapter) return;
+    if (document.activeElement === prevChapterBtnRef.current && !chapterAdj.prev) {
+      (nextChapterBtnRef.current ?? chapterDialogRef.current)?.focus();
+    } else if (document.activeElement === nextChapterBtnRef.current && !chapterAdj.next) {
+      (prevChapterBtnRef.current ?? chapterDialogRef.current)?.focus();
+    }
+  }, [readingChapter, chapterAdj.prev, chapterAdj.next]);
 
   useEffect(() => {
     if (!readingChapter) return;
@@ -1757,6 +1768,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   </button>
                 )}
                 <button
+                  ref={prevChapterBtnRef}
                   type="button"
                   disabled={!chapterAdj.prev}
                   onClick={() => stepChapter(chapterAdj.prev)}
@@ -1772,6 +1784,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   Prev
                 </button>
                 <button
+                  ref={nextChapterBtnRef}
                   type="button"
                   disabled={!chapterAdj.next}
                   onClick={() => stepChapter(chapterAdj.next)}

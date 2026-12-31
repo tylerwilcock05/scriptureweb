@@ -925,7 +925,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                   {pinnedCluster !== null && (
                     <button
                       type="button"
-                      onClick={() => setPinnedCluster(null)}
+                      onClick={() => {
+                        setPinnedCluster(null);
+                        hideLegendBtnRef.current?.focus();
+                      }}
                       className="text-[10px] font-semibold text-[#B45309] hover:underline"
                     >
                       Clear filter

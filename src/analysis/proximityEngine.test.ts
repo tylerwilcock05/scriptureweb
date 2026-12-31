@@ -927,5 +927,10 @@ describe('UI and worker helpers', () => {
         resolveCanonicalWord(surface, { groupWordForms: true, groupKjvConcepts: false })
       ).toBe(canonical);
     }
+
+    // parseCustomTextToSegments trims and falls back on blank/whitespace source titles
+    const blankTitleSegs = parseCustomTextToSegments('Grace and truth came by Jesus Christ.', '   ');
+    expect(blankTitleSegs[0].reference).toBe('Custom Text · Section 1');
+    expect(blankTitleSegs[0].bookName).toBe('Custom Text');
   });
 });

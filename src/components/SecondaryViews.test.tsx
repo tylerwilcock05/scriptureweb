@@ -2850,7 +2850,13 @@ describe('Secondary components, worker comparison, and data hook', () => {
         <InspectorPanel
           activeTab="passages"
           onChangeTab={() => {}}
-          allBooks={[{ name: 'Romans', abbrev: 'Rom', chapters: [['Faith comes by hearing.']] }]}
+          allBooks={[
+            {
+              name: 'Romans',
+              abbrev: 'Rom',
+              chapters: [['Faith comes by hearing.'], ['Faith works by love.']],
+            },
+          ]}
           isCustomScope={false}
           selectedWord="faith"
           selectedWordDisplay="Faith"
@@ -2900,6 +2906,25 @@ describe('Secondary components, worker comparison, and data hook', () => {
     const chapterDialog = container.querySelector('[role="dialog"]');
     expect(chapterDialog).not.toBeNull();
     expect(chapterDialog?.contains(document.activeElement)).toBe(true);
+    const nextChBtn = chapterDialog!.querySelector(
+      'button[aria-label="Next chapter"]'
+    ) as HTMLButtonElement;
+    const prevChBtn = chapterDialog!.querySelector(
+      'button[aria-label="Previous chapter"]'
+    ) as HTMLButtonElement;
+    nextChBtn.focus();
+    await act(async () => {
+      nextChBtn.click();
+    });
+    expect(chapterDialog!.querySelector('h2')?.textContent).toBe('Romans 2');
+    expect(nextChBtn.disabled).toBe(true);
+    expect(document.activeElement).toBe(prevChBtn);
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, cancelable: true })
+      );
+    });
+    expect(chapterDialog!.querySelector('h2')?.textContent).toBe('Romans 2');
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
@@ -2955,6 +2980,22 @@ describe('Secondary components, worker comparison, and data hook', () => {
     await act(async () => {
       showLegendBtn!.click();
       await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('button[aria-label="Hide cluster legend"]')
+    );
+    const legendIsolateBtn = container.querySelector(
+      'button[aria-label^="Isolate cluster"]'
+    ) as HTMLButtonElement;
+    await act(async () => {
+      legendIsolateBtn.click();
+    });
+    const legendClearBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Clear filter'
+    ) as HTMLButtonElement;
+    legendClearBtn.focus();
+    await act(async () => {
+      legendClearBtn.click();
     });
     expect(document.activeElement).toBe(
       container.querySelector('button[aria-label="Hide cluster legend"]')

@@ -1380,6 +1380,7 @@ export function getChapterVerses(
  * (paragraphs, lines, or sentence chunks) while preserving exact text.
  */
 export function parseCustomTextToSegments(rawText: string, sourceTitle = 'Custom Text'): CorpusSegment[] {
+  const cleanTitle = sourceTitle.trim() || 'Custom Text';
   const cleaned = rawText.replace(/\r\n/g, '\n').trim();
   if (!cleaned) return [];
 
@@ -1415,8 +1416,8 @@ export function parseCustomTextToSegments(rawText: string, sourceTitle = 'Custom
 
   return rawBlocks.map((text, idx) => ({
     id: `custom:${idx + 1}`,
-    reference: `${sourceTitle} · Section ${idx + 1}`,
-    bookName: sourceTitle,
+    reference: `${cleanTitle} · Section ${idx + 1}`,
+    bookName: cleanTitle,
     chapter: 1,
     verse: idx + 1,
     text,
