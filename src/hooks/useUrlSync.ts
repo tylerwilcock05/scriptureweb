@@ -134,12 +134,61 @@ export function saveCustomText(title: string, text: string) {
   }
 }
 
+function clampBoundedInt(val: unknown, min: number, max: number, fallback: number): number {
+  if (val === null || val === undefined || val === '') return fallback;
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  const rounded = Math.round(num);
+  return rounded >= min && rounded <= max ? rounded : fallback;
+}
+
+function parseScoringMethod(val: unknown): ScoringMethod | undefined {
+  return val === 'distance-weighted' || val === 'pmi' || val === 'cooccurrence' ? val : undefined;
+}
+
 function loadSavedSettings(): Partial<AnalysisSettings> {
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Partial<AnalysisSettings>) : {};
+    if (typeof parsed !== 'object' || parsed === null) return {};
+    const p = parsed as Record<string, unknown>;
+    const out: Partial<AnalysisSettings> = {};
+    if (p.windowSize !== undefined) {
+      out.windowSize = clampBoundedInt(p.windowSize, 1, 20, BASE_INITIAL_SETTINGS.windowSize);
+    }
+    if (p.minWordFreq !== undefined) {
+      out.minWordFreq = clampBoundedInt(p.minWordFreq, 1, 25, BASE_INITIAL_SETTINGS.minWordFreq);
+    }
+    if (p.minWordLength !== undefined) {
+      out.minWordLength = clampBoundedInt(p.minWordLength, 1, 8, BASE_INITIAL_SETTINGS.minWordLength);
+    }
+    const scoringMethod = parseScoringMethod(p.scoringMethod);
+    if (scoringMethod) out.scoringMethod = scoringMethod;
+    const boolKeys = [
+      'respectBoundaries',
+      'excludeStopwords',
+      'excludeArchaicStopwords',
+      'excludeNarrativePass',
+      'deduplicateBomIsaiah',
+      'groupWordForms',
+      'groupKjvConcepts',
+      'groupKeyPhrases',
+    ] as const;
+    for (const key of boolKeys) {
+      if (typeof p[key] === 'boolean') out[key] = p[key] as boolean;
+    }
+    if (Array.isArray(p.customStopwords)) {
+      out.customStopwords = Array.from(
+        new Set(
+          p.customStopwords
+            .filter((item): item is string => typeof item === 'string')
+            .map((item) => normalizeToken(item))
+            .filter(Boolean)
+        )
+      );
+    }
+    return out;
   } catch {
     return {};
   }
@@ -209,14 +258,6 @@ export interface UrlSyncState {
   authorSort?: AuthorSortMode;
   diffAuthorA?: string;
   diffAuthorB?: string;
-}
-
-function clampBoundedInt(val: unknown, min: number, max: number, fallback: number): number {
-  if (val === null || val === undefined || val === '') return fallback;
-  const num = Number(val);
-  if (!Number.isFinite(num)) return fallback;
-  const rounded = Math.round(num);
-  return rounded >= min && rounded <= max ? rounded : fallback;
 }
 
 function parseCompareMode(val: unknown, fallback: CompareLayoutMode): CompareLayoutMode {

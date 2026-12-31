@@ -278,6 +278,27 @@ describe('useUrlSync and URL state persistence', () => {
     window.history.replaceState(null, '', '/?scope=lens:sermon-mount');
     expect(readInitialUrlState().scope).toBe('lens:sermon-mount');
 
+    // Sanitizes malformed localStorage settings instead of crashing or leaking invalid bounds
+    window.history.replaceState(null, '', '/');
+    window.localStorage.setItem(
+      'nt-proximity-settings-v1',
+      JSON.stringify({
+        windowSize: 999,
+        minWordFreq: -5,
+        minWordLength: 'bad',
+        scoringMethod: 'unknown-score',
+        excludeStopwords: 'not-a-bool',
+        customStopwords: ['Selah', '', 42, 'selah', 'Amen!'],
+      })
+    );
+    const sanitized = readInitialUrlState().settings;
+    expect(sanitized.windowSize).toBe(BASE_INITIAL_SETTINGS.windowSize);
+    expect(sanitized.minWordFreq).toBe(BASE_INITIAL_SETTINGS.minWordFreq);
+    expect(sanitized.minWordLength).toBe(BASE_INITIAL_SETTINGS.minWordLength);
+    expect(sanitized.scoringMethod).toBe(BASE_INITIAL_SETTINGS.scoringMethod);
+    expect(sanitized.excludeStopwords).toBe(BASE_INITIAL_SETTINGS.excludeStopwords);
+    expect(sanitized.customStopwords).toEqual(['selah', 'amen']);
+
     act(() => {
       root.unmount();
     });

@@ -22,6 +22,7 @@ import { BASE_INITIAL_SETTINGS } from '../hooks/useUrlSync';
 import { createAuthorCompareWorkerState } from '../workers/authorCompareWorker';
 import { createProximityWorkerState } from '../workers/proximityWorker';
 import { parseCustomTextToSegments } from '../analysis/corpusLoader';
+import { copyTextToClipboard } from '../utils/browserActions';
 import type { BridgeWordItem, RelatedWordItem } from '../types/corpus';
 
 describe('Secondary components, worker comparison, and data hook', () => {
@@ -3802,6 +3803,20 @@ describe('Secondary components, worker comparison, and data hook', () => {
       await new Promise((r) => setTimeout(r, 40));
     });
     expect(hopeNode.getAttribute('transform')).toBe(initialTransform);
+
+    // copyTextToClipboard fallback preserves focused element when navigator.clipboard is unavailable
+    const focusKeeper = document.createElement('button');
+    container.appendChild(focusKeeper);
+    focusKeeper.focus();
+    const prevClipboard = navigator.clipboard;
+    const prevExecCommand = (document as { execCommand?: (cmd: string) => boolean }).execCommand;
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    (document as { execCommand?: (cmd: string) => boolean }).execCommand = vi.fn().mockReturnValue(true);
+    const fallbackOk = await copyTextToClipboard('Grace and peace');
+    expect(fallbackOk).toBe(true);
+    expect(document.activeElement).toBe(focusKeeper);
+    Object.defineProperty(navigator, 'clipboard', { value: prevClipboard, configurable: true });
+    (document as { execCommand?: (cmd: string) => boolean }).execCommand = prevExecCommand;
 
     act(() => {
       root.unmount();

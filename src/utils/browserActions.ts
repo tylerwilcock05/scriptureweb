@@ -35,6 +35,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 
   try {
+    const prevFocus = document.activeElement as HTMLElement | null;
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.setAttribute('readonly', '');
@@ -44,6 +45,9 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
     textarea.select();
     const ok = document.execCommand('copy');
     document.body.removeChild(textarea);
+    if (prevFocus && prevFocus.isConnected && document.activeElement !== prevFocus) {
+      prevFocus.focus();
+    }
     return ok;
   } catch {
     return false;
