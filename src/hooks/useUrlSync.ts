@@ -135,7 +135,9 @@ export function saveCustomText(title: string, text: string) {
 }
 
 function clampBoundedInt(val: unknown, min: number, max: number, fallback: number): number {
-  if (val === null || val === undefined || val === '') return fallback;
+  if (val === null || val === undefined || (typeof val === 'string' && val.trim() === '')) {
+    return fallback;
+  }
   const num = Number(val);
   if (!Number.isFinite(num)) return fallback;
   const rounded = Math.round(num);
@@ -274,7 +276,7 @@ const KNOWN_BOOK_SET = new Set<string>([
   ...BOM_BOOK_NAMES,
 ]);
 
-function isValidUrlScope(rawScope: string, hasSavedCustomText: boolean): rawScope is ScopePreset {
+function normalizeUrlScope(rawScope: string, hasSavedCustomText: boolean): ScopePreset {
   if (
     rawScope === 'all' ||
     rawScope === 'bible' ||
@@ -286,21 +288,25 @@ function isValidUrlScope(rawScope: string, hasSavedCustomText: boolean): rawScop
     rawScope === 'pauline' ||
     rawScope === 'general'
   ) {
-    return true;
+    return rawScope;
   }
-  if (rawScope === 'custom') return hasSavedCustomText;
+  if (rawScope === 'custom') return hasSavedCustomText ? 'custom' : 'all';
   if (rawScope.startsWith('book:')) {
-    return KNOWN_BOOK_SET.has(rawScope.slice(5));
+    return KNOWN_BOOK_SET.has(rawScope.slice(5)) ? (rawScope as ScopePreset) : 'all';
   }
   if (rawScope.startsWith('books:')) {
-    const selected = parseBooksScope(rawScope as ScopePreset);
-    return selected.some((name) => KNOWN_BOOK_SET.has(name));
+    const validBooks = Array.from(
+      new Set(parseBooksScope(rawScope as ScopePreset).filter((name) => KNOWN_BOOK_SET.has(name)))
+    );
+    return validBooks.length > 0 ? (`books:${validBooks.join(',')}` as ScopePreset) : 'all';
   }
   if (rawScope.startsWith('lens:')) {
     const lensId = rawScope.slice(5);
-    return GUIDED_PASSAGE_LENSES.some((l) => l.id === lensId);
+    return GUIDED_PASSAGE_LENSES.some((l) => l.id === lensId)
+      ? (rawScope as ScopePreset)
+      : 'all';
   }
-  return false;
+  return 'all';
 }
 
 export function readInitialUrlState(): InitialStudyState {
@@ -345,9 +351,7 @@ export function readInitialUrlState(): InitialStudyState {
     const focalWord = rawWord || 'jesus';
 
     const rawScope = params.get('scope') ?? 'all';
-    const scope: ScopePreset = isValidUrlScope(rawScope, Boolean(savedCustom.text.trim()))
-      ? rawScope
-      : 'all';
+    const scope: ScopePreset = normalizeUrlScope(rawScope, Boolean(savedCustom.text.trim()));
 
     const authorId = scope === 'custom' ? null : params.get('author') || null;
     const bridgeA = normalizeToken(params.get('bridgeA') ?? '') || 'grace';

@@ -271,6 +271,10 @@ describe('useUrlSync and URL state persistence', () => {
     expect(readInitialUrlState().scope).toBe('all');
     window.history.replaceState(null, '', '/?scope=books:');
     expect(readInitialUrlState().scope).toBe('all');
+    window.history.replaceState(null, '', '/?scope=books:Romans,TypoBook,Romans,John');
+    expect(readInitialUrlState().scope).toBe('books:Romans,John');
+    window.history.replaceState(null, '', '/?minWords=%20%20');
+    expect(readInitialUrlState().minAuthorWords).toBe(1000);
     window.history.replaceState(null, '', '/?scope=lens:missing-lens');
     expect(readInitialUrlState().scope).toBe('all');
     window.history.replaceState(null, '', '/?scope=book:Romans');

@@ -4482,6 +4482,76 @@ describe('Secondary components, worker comparison, and data hook', () => {
     );
     expect(highlightedMarks.filter((w) => w === 'grace').length).toBeGreaterThanOrEqual(2);
 
+    // Study Journal Add Note form cancels and restores focus on Escape without bubbling
+    const journalEscapeBubbleSpy = vi.fn();
+    await act(async () => {
+      root.render(
+        <div onKeyDown={journalEscapeBubbleSpy}>
+          <InspectorPanel
+            activeTab="journal"
+            onChangeTab={() => {}}
+            allBooks={[
+              { name: 'Romans', abbrev: 'Rom', chapters: [['Grace to you.']] },
+            ]}
+            isCustomScope={false}
+            selectedWord="grace"
+            selectedWordDisplay="Grace"
+            selectedWordFreq={1}
+            focalWord="grace"
+            isFocalWord={true}
+            relatedWords={[]}
+            selectedPair={null}
+            selectedPairDisplays={null}
+            evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+            bookFilter={null}
+            onChangeBookFilter={() => {}}
+            onCenterOnWord={() => {}}
+            onSelectPair={() => {}}
+            onClearPair={() => {}}
+            journalEntries={[
+              {
+                id: 'verse:Romans:99:1',
+                kind: 'verse',
+                reference: 'Romans 99:1',
+                text: 'Out of bounds chapter ref.',
+                note: '',
+                createdAt: '2026-01-01T00:00:00Z',
+              },
+            ]}
+            onToggleSaveVerse={() => {}}
+            onToggleSavePair={() => {}}
+            onAddJournalNote={() => {}}
+            onUpdateJournalNote={() => {}}
+            onRemoveJournalEntry={() => {}}
+          />
+        </div>
+      );
+    });
+    // Out-of-bounds chapter bookmark should not offer Full chapter button
+    expect(
+      Array.from(container.querySelectorAll('button')).some((b) =>
+        b.textContent?.includes('Full chapter')
+      )
+    ).toBe(false);
+    const openAddNoteBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Add note')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      openAddNoteBtn.click();
+    });
+    const noteTitleEl = container.querySelector(
+      'input[aria-label="New reflection title"]'
+    ) as HTMLInputElement;
+    expect(document.activeElement).toBe(noteTitleEl);
+    await act(async () => {
+      noteTitleEl.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+    });
+    expect(container.querySelector('input[aria-label="New reflection title"]')).toBeNull();
+    expect(document.activeElement).toBe(openAddNoteBtn);
+    expect(journalEscapeBubbleSpy).not.toHaveBeenCalled();
+
     act(() => {
       root.unmount();
     });

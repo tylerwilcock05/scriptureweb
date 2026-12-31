@@ -145,11 +145,20 @@ function parseVerseChapterRef(
   const match = trimmed.match(/^(.+?)\s+(\d+):(\d+)(?:[–-](\d+))?(?:\s*[–-]\s*\d+:\d+)?$/);
   if (!match) return null;
   const [, bookName, chStr, vStartStr, vEndStr] = match;
-  if (!allBooks.some((b) => b.name === bookName)) return null;
+  const foundBook = allBooks.find((b) => b.name === bookName);
+  if (!foundBook) return null;
   const chapter = Number(chStr);
   const startVerse = Number(vStartStr);
   const endVerse = vEndStr ? Number(vEndStr) : undefined;
-  if (!Number.isFinite(chapter) || !Number.isFinite(startVerse)) return null;
+  if (
+    !Number.isFinite(chapter) ||
+    !Number.isFinite(startVerse) ||
+    chapter < 1 ||
+    chapter > foundBook.chapters.length ||
+    startVerse < 1
+  ) {
+    return null;
+  }
   return { bookName, chapter, startVerse, endVerse };
 }
 
@@ -1476,6 +1485,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             {isAddingNote && onAddJournalNote && (
               <form
                 onSubmit={handleSaveNewNote}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsAddingNote(false);
+                    setNewNoteTitle('');
+                    setNewNoteBody('');
+                    addNoteBtnRef.current?.focus();
+                  }
+                }}
                 className="mb-3 space-y-2 rounded-xl border border-[#E2D5BE] bg-[#FCF9F3] p-3 shadow-2xs"
               >
                 <input
