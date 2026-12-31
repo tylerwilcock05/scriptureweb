@@ -64,6 +64,8 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
   const vocabCacheRef = useRef<WordEntry[]>([]);
   const lastSegmentsRef = useRef<CorpusSegment[] | null>(null);
   const lastAuthorSegmentsRef = useRef<CorpusSegment[] | null>(null);
+  const latestViewModeRef = useRef<ViewMode>(params.viewMode);
+  latestViewModeRef.current = params.viewMode;
   const segmentsByReqRef = useRef<Map<number, CorpusSegment[]>>(new Map());
 
   const [result, setResult] = useState<WorkerResult>(EMPTY_RESULT);
@@ -103,6 +105,9 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
       setIsAnalyzing(false);
     };
     worker.onerror = () => {
+      segmentsByReqRef.current.clear();
+      if (lastSegmentsRef.current) setSettledSegments(lastSegmentsRef.current);
+      setResult((prev) => ({ ...prev, viewMode: latestViewModeRef.current }));
       setIsAnalyzing(false);
     };
     workerRef.current = worker;

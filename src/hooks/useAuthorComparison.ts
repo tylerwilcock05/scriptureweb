@@ -56,6 +56,8 @@ export function useAuthorComparison(
       setIsComparing(false);
     };
     worker.onerror = () => {
+      bucketsByReqRef.current.clear();
+      if (lastBucketsRef.current) setSettledBuckets(lastBucketsRef.current);
       setIsComparing(false);
     };
     workerRef.current = worker;

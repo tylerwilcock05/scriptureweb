@@ -584,10 +584,16 @@ describe('Secondary components, worker comparison, and data hook', () => {
     const prevWorker = globalThis.Worker;
     const prevResizeObserver = globalThis.ResizeObserver;
     const pendingReplies: Array<() => void> = [];
+    let latestWorkerInstance: DelayedProximityWorker | null = null;
 
     class DelayedProximityWorker {
       private proxState = createProximityWorkerState();
       onmessage: ((event: MessageEvent) => void) | null = null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+
+      constructor() {
+        latestWorkerInstance = this;
+      }
 
       postMessage(data: unknown) {
         const res = this.proxState.handleMessage(data as never);
@@ -676,6 +682,16 @@ describe('Secondary components, worker comparison, and data hook', () => {
       expect(pendingObs.nodeCount).toBe(0);
       expect(container.textContent).toContain('Building proximity network');
       expect(container.textContent).not.toContain('No matching connections found');
+
+      // Triggering worker.onerror clears isAnalyzing cleanly instead of deadlocking on pending segments
+      await act(async () => {
+        triggerSegments();
+      });
+      expect(observations[observations.length - 1].isAnalyzing).toBe(true);
+      await act(async () => {
+        latestWorkerInstance?.onerror?.(new Event('error') as ErrorEvent);
+      });
+      expect(observations[observations.length - 1].isAnalyzing).toBe(false);
 
       // Flush Worker replies and verify analysis settles with rendered nodes.
       await act(async () => {

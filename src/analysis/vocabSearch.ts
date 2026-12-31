@@ -12,12 +12,22 @@ export function rankVocabularySuggestions(
   query: string,
   limit = 10
 ): VocabSuggestion[] {
+  if (limit <= 0 || vocabulary.length === 0) return [];
   const q = normalizeToken(query);
   if (!q) {
-    return [...vocabulary]
-      .sort((a, b) => b.frequency - a.frequency)
-      .slice(0, Math.min(limit, 8))
-      .map((item) => ({ item }));
+    const k = Math.min(limit, 8);
+    const top: WordEntry[] = [];
+    for (const item of vocabulary) {
+      if (top.length < k || item.frequency > top[top.length - 1].frequency) {
+        let pos = top.length;
+        while (pos > 0 && item.frequency > top[pos - 1].frequency) {
+          pos -= 1;
+        }
+        top.splice(pos, 0, item);
+        if (top.length > k) top.pop();
+      }
+    }
+    return top.map((item) => ({ item }));
   }
 
   const matches: Array<VocabSuggestion & { rank: number }> = [];

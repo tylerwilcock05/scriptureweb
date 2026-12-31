@@ -934,6 +934,11 @@ describe('UI and worker helpers', () => {
     const charityMatches = rankVocabularySuggestions(vocabSample, 'charity', 4);
     expect(charityMatches[0].item.word).toBe('love');
     expect(charityMatches[0].matchedVariant).toBe('charity');
+    expect(rankVocabularySuggestions(vocabSample, '   ', 2).map((s) => s.item.word)).toEqual([
+      'kingdom',
+      'charityless',
+    ]);
+    expect(rankVocabularySuggestions(vocabSample, '', 0)).toEqual([]);
 
     // Irregular KJV verb forms fold cleanly into canonical base verbs
     const irregularCases: Array<[string, string]> = [

@@ -238,6 +238,8 @@ async function run() {
     await headerSearch.fill('loveth');
     await page.locator('header button:has-text("via loveth")').first().waitFor({ state: 'visible' });
     await headerSearch.fill('');
+    await headerSearch.press('Escape');
+    await page.locator('#word-search-listbox').waitFor({ state: 'hidden' });
 
     // Touch-friendly Re-center pill on neighbor click + Back history button
     await page.locator('g.graph-node').nth(1).click();
