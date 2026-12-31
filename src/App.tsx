@@ -1338,10 +1338,7 @@ export function App() {
               setAuthorBucketFilter(null);
               if (activeAuthorOption) handleChangeSelectedAuthor(null);
             }}
-            onChangeBookFilter={(b) => {
-              setBookFilter(b);
-              setAuthorBucketFilter(null);
-            }}
+            onChangeBookFilter={(b) => setBookFilter(b)}
             onCenterOnWord={(word) => handleFocusWord(word)}
             onSelectPair={handleSelectLink}
             onClearPair={() => {

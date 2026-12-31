@@ -1251,7 +1251,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       {canShowZero && (
                         <button
                           type="button"
-                          onClick={() => setHideEmptyAuthors(false)}
+                          onClick={() => {
+                            setHideEmptyAuthors(false);
+                            requestAnimationFrame(() => authorSearchRef.current?.focus());
+                          }}
                           className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
                         >
                           Show 0-match authors
@@ -1260,7 +1263,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       {canIncludeSmall && (
                         <button
                           type="button"
-                          onClick={() => setMinAuthorWords(0)}
+                          onClick={() => {
+                            setMinAuthorWords(0);
+                            requestAnimationFrame(() => authorSearchRef.current?.focus());
+                          }}
                           className="rounded-lg border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#92400E] hover:border-[#B45309] hover:bg-[#FEF3C7]"
                         >
                           Include all text lengths
@@ -1302,7 +1308,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setMinAuthorWords(0)}
+                  onClick={() => {
+                    setMinAuthorWords(0);
+                    requestAnimationFrame(() => authorSearchRef.current?.focus());
+                  }}
                   className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#92400E] shadow-2xs hover:bg-[#FEF3C7]"
                 >
                   Show all text lengths

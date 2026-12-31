@@ -138,6 +138,34 @@ describe('App full DOM render with KJV New Testament', () => {
     expect(container.textContent).toContain('James');
     expect(container.textContent).toContain('Peter');
 
+    // Inspecting a Paul companion pair and clicking a book bar in Inspector preserves Author: Paul
+    const deadline = Date.now() + 3000;
+    while (!container.querySelector('main section h3') && Date.now() < deadline) {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+    }
+    const paulSection = Array.from(container.querySelectorAll('main section')).find(
+      (sec) => sec.querySelector('h3')?.textContent?.trim() === 'Paul'
+    );
+    const paulCompanionBtn = paulSection?.querySelector('button');
+    expect(paulCompanionBtn).toBeDefined();
+    await act(async () => {
+      paulCompanionBtn!.click();
+      await new Promise((r) => setTimeout(r, 60));
+    });
+    expect(container.textContent).toContain('Author: Paul');
+    const romansBookBar = container.querySelector(
+      'aside button[aria-label^="Romans:"]'
+    ) as HTMLButtonElement | null;
+    if (romansBookBar && !romansBookBar.disabled) {
+      await act(async () => {
+        romansBookBar.click();
+        await new Promise((r) => setTimeout(r, 40));
+      });
+      expect(container.textContent).toContain('Author: Paul');
+    }
+
     // Activate Sermon on the Mount study lens and inspect passages + bookmark into Journal
     const sermonBtn = buttons().find((b) => b.textContent?.includes('Sermon on the Mount'));
     expect(sermonBtn).toBeDefined();

@@ -3713,6 +3713,47 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(escAuthorInput.value).toBe('');
     expect(document.activeElement).toBe(escAuthorInput);
 
+    // Show 0-match authors recovers focus cleanly to Find author
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[{ name: 'Romans', abbrev: 'Rom', chapters: [['grace hope peace']] }]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="charity"
+          bibleAuthors={{
+            writers: ['Paul'],
+            chapters: { Romans: ['Paul'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+          minAuthorWords={0}
+        />
+      );
+    });
+    const hideEmptyCheckbox = container.querySelector(
+      'input[type="checkbox"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      hideEmptyCheckbox.click();
+    });
+    const showZeroBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Show 0-match authors'
+    ) as HTMLButtonElement;
+    expect(showZeroBtn).toBeTruthy();
+    showZeroBtn.focus();
+    await act(async () => {
+      showZeroBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Find author"]')
+    );
+
     act(() => {
       root.unmount();
     });
