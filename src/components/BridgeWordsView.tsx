@@ -490,13 +490,15 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                 Try:
               </span>
               {activePresets.map((p) => {
-                const isActivePreset = wordA === p.a && wordB === p.b;
+                const isActivePreset =
+                  (wordA === p.a && wordB === p.b) || (wordA === p.b && wordB === p.a);
                 return (
                   <button
                     key={p.label}
                     type="button"
                     aria-pressed={isActivePreset}
                     onClick={() => {
+                      setOpenField(null);
                       setInputA(p.a);
                       setInputB(p.b);
                       onChangePair(p.a, p.b);

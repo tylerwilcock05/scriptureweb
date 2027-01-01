@@ -1112,5 +1112,20 @@ describe('UI and worker helpers', () => {
     expect(searchEvidencePassages(discontIdx, 'believeth', 'baptized').totalCount).toBe(1);
     expect(buildEgoGraph(discontIdx, 'sorrow').nodes.some((n) => n.id === 'thirst')).toBe(false);
     expect(buildEgoGraph(discontIdx, 'believeth').nodes.some((n) => n.id === 'baptized')).toBe(true);
+
+    // Fallback author buckets respect Guided Passage Lens chapter filters even when author metadata is null
+    const lensBook = {
+      name: 'Matthew',
+      abbrev: 'Matt',
+      chapters: Array.from({ length: 8 }, (_, idx) => [`Chapter ${idx + 1} blessing.`]),
+    };
+    const fallbackLensBuckets = buildAuthorBuckets(
+      [lensBook],
+      'lens:sermon-mount',
+      null,
+      null,
+      'speakers'
+    );
+    expect(fallbackLensBuckets.buckets[0]?.segments.map((s) => s.chapter)).toEqual([5, 6, 7]);
   });
 });

@@ -907,7 +907,7 @@ export function buildAuthorBuckets(
       for (const g of fallbackGroups) {
         const gBooks = g.books.map((n) => bookMap.get(n)).filter((b): b is BibleBook => !!b);
         if (gBooks.length === 0) continue;
-        const segs = bibleBooksToSegments(gBooks);
+        const segs = bibleBooksToSegments(gBooks, lensChapterMap);
         buckets.push({
           id: `bible:${g.id}`,
           name: g.name,
@@ -1059,7 +1059,7 @@ export function buildAuthorBuckets(
       for (const g of BOM_WRITER_GROUPS) {
         const gBooks = g.books.map((n) => bookMap.get(n)).filter((b): b is BibleBook => !!b);
         if (gBooks.length === 0) continue;
-        const segs = bibleBooksToSegments(gBooks);
+        const segs = bibleBooksToSegments(gBooks, lensChapterMap);
         buckets.push({
           id: `bom:${g.id}`,
           name: g.name,
@@ -1118,26 +1118,7 @@ export function buildDivisionBuckets(
       .filter((b): b is BibleBook => Boolean(b));
     if (selected.length === 0) return null;
 
-    const rawSegs: CorpusSegment[] = [];
-    for (const book of selected) {
-      const allowedChapters = lensChapterMap?.get(book.name);
-      for (let chIdx = 0; chIdx < book.chapters.length; chIdx++) {
-        const chapter = chIdx + 1;
-        if (allowedChapters && !allowedChapters.has(chapter)) continue;
-        const verses = book.chapters[chIdx];
-        for (let vIdx = 0; vIdx < verses.length; vIdx++) {
-          const verse = vIdx + 1;
-          rawSegs.push({
-            id: `${book.name}:${chapter}:${verse}`,
-            reference: `${book.name} ${chapter}:${verse}`,
-            bookName: book.name,
-            chapter,
-            verse,
-            text: verses[vIdx],
-          });
-        }
-      }
-    }
+    const rawSegs = bibleBooksToSegments(selected, lensChapterMap);
     if (rawSegs.length === 0) return null;
 
     const segments = attachAuthorsToSegments(rawSegs, bibleAuthors, bomAuthors);
@@ -1257,13 +1238,18 @@ export function filterBooksByScope(books: BibleBook[], scope: ScopePreset): Bibl
   return [];
 }
 
-export function bibleBooksToSegments(books: BibleBook[]): CorpusSegment[] {
+export function bibleBooksToSegments(
+  books: BibleBook[],
+  lensChapterMap?: Map<string, Set<number>> | null
+): CorpusSegment[] {
   const segments: CorpusSegment[] = [];
   for (const book of books) {
+    const allowedChapters = lensChapterMap?.get(book.name);
     for (let chIdx = 0; chIdx < book.chapters.length; chIdx++) {
+      const chapter = chIdx + 1;
+      if (allowedChapters && !allowedChapters.has(chapter)) continue;
       const verses = book.chapters[chIdx];
       for (let vIdx = 0; vIdx < verses.length; vIdx++) {
-        const chapter = chIdx + 1;
         const verse = vIdx + 1;
         segments.push({
           id: `${book.name}:${chapter}:${verse}`,

@@ -4830,6 +4830,33 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(onGraphRecenter).toHaveBeenCalledWith('peace');
     expect(document.activeElement?.getAttribute('data-node-id')).toBe('grace');
 
+    // BridgeWordsView marks preset active symmetrically even when endpoints are swapped
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 0, word: 'grace', displayWord: 'Grace', frequency: 55 },
+            { id: 1, word: 'peace', displayWord: 'Peace', frequency: 40 },
+          ]}
+          bridges={[]}
+          scope="all"
+          wordA="peace"
+          wordB="grace"
+          displayA="Peace"
+          displayB="Grace"
+          hasA={true}
+          hasB={true}
+          onChangePair={() => {}}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    const gracePeacePresetBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Grace ↔ Peace')
+    );
+    expect(gracePeacePresetBtn?.getAttribute('aria-pressed')).toBe('true');
+
     act(() => {
       root.unmount();
     });
