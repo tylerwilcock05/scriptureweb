@@ -899,7 +899,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={onClearPair}
+                      onClick={() => {
+                        onClearPair();
+                        passageQueryInputRef.current?.focus();
+                      }}
                       className="text-[11px] font-semibold text-[#B45309] hover:underline"
                     >
                       Single word
@@ -978,7 +981,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   {focalWord && selectedWord !== focalWord && (
                     <button
                       type="button"
-                      onClick={() => onSelectPair(focalWord, selectedWord)}
+                      onClick={() => {
+                        onSelectPair(focalWord, selectedWord);
+                        passageQueryInputRef.current?.focus();
+                      }}
                       className="text-[11px] font-semibold text-[#B45309] hover:underline"
                     >
                       Pair with “{focalDisplayWord}”

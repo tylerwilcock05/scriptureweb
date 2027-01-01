@@ -1094,5 +1094,23 @@ describe('UI and worker helpers', () => {
     expect(
       searchEvidencePassages(crossIdx, 'grace', 'peace', { queryFilter: '3:1–3' }).totalCount
     ).toBe(1);
+
+    // Non-adjacent chapters/verses stay isolated even with respectBoundaries: false, while ch N->N+1:1 flows
+    const discontSegs = [
+      { id: 'Isaiah:53:12', reference: 'Isaiah 53:12', bookName: 'Isaiah', chapter: 53, verse: 12, text: 'Sorrow.' },
+      { id: 'Isaiah:55:1', reference: 'Isaiah 55:1', bookName: 'Isaiah', chapter: 55, verse: 1, text: 'Thirst.' },
+      { id: 'John:3:36', reference: 'John 3:36', bookName: 'John', chapter: 3, verse: 36, text: 'Believeth.' },
+      { id: 'John:4:1', reference: 'John 4:1', bookName: 'John', chapter: 4, verse: 1, text: 'Baptized.' },
+    ];
+    const discontIdx = buildProximityIndex(discontSegs, {
+      ...defaultSettings,
+      respectBoundaries: false,
+      windowSize: 6,
+      minWordFreq: 1,
+    });
+    expect(searchEvidencePassages(discontIdx, 'sorrow', 'thirst').totalCount).toBe(0);
+    expect(searchEvidencePassages(discontIdx, 'believeth', 'baptized').totalCount).toBe(1);
+    expect(buildEgoGraph(discontIdx, 'sorrow').nodes.some((n) => n.id === 'thirst')).toBe(false);
+    expect(buildEgoGraph(discontIdx, 'believeth').nodes.some((n) => n.id === 'baptized')).toBe(true);
   });
 });

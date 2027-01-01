@@ -4552,6 +4552,93 @@ describe('Secondary components, worker comparison, and data hook', () => {
     expect(document.activeElement).toBe(openAddNoteBtn);
     expect(journalEscapeBubbleSpy).not.toHaveBeenCalled();
 
+    // Passages header "Single word" and "Pair with" restore focus to passage filter input
+    const onHeaderClearPair = vi.fn();
+    const onHeaderSelectPair = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="peace"
+          selectedWordDisplay="Peace"
+          selectedWordFreq={2}
+          focalWord="grace"
+          isFocalWord={false}
+          relatedWords={[]}
+          selectedPair={['grace', 'peace']}
+          selectedPairDisplays={['Grace', 'Peace']}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={onHeaderSelectPair}
+          onClearPair={onHeaderClearPair}
+          onChangePassageQuery={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const singleWordBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Single word'
+    ) as HTMLButtonElement;
+    singleWordBtn.focus();
+    await act(async () => {
+      singleWordBtn.click();
+    });
+    expect(onHeaderClearPair).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Filter matching passages"]')
+    );
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="passages"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="peace"
+          selectedWordDisplay="Peace"
+          selectedWordFreq={2}
+          focalWord="grace"
+          isFocalWord={false}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={onHeaderSelectPair}
+          onClearPair={onHeaderClearPair}
+          onChangePassageQuery={() => {}}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const pairWithBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Pair with')
+    ) as HTMLButtonElement;
+    pairWithBtn.focus();
+    await act(async () => {
+      pairWithBtn.click();
+    });
+    expect(onHeaderSelectPair).toHaveBeenCalledWith('grace', 'peace');
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Filter matching passages"]')
+    );
+
     act(() => {
       root.unmount();
     });

@@ -414,6 +414,17 @@ export function tokenizeCorpus(
   };
 }
 
+/** Returns true only when `next` immediately follows `prev` without skipped chapters or verses. */
+function areAdjacentSegments(prev: CorpusSegment, next: CorpusSegment): boolean {
+  if (prev.bookName !== next.bookName) return false;
+  if (prev.chapter === undefined || next.chapter === undefined) return true;
+  if (next.chapter === prev.chapter) {
+    if (prev.verse === undefined || next.verse === undefined) return true;
+    return next.verse >= prev.verse && next.verse - prev.verse <= 1;
+  }
+  return next.chapter === prev.chapter + 1 && (next.verse === undefined || next.verse === 1);
+}
+
 /**
  * Stage 2: Runs the sliding proximity window across tokenized word IDs.
  * Independent of minWordFreq and scoringMethod.
@@ -470,10 +481,9 @@ export function countCooccurrences(
   } else {
     let i = 0;
     while (i < segments.length) {
-      const currentBook = segments[i].bookName;
-      let totalLen = 0;
-      let end = i;
-      while (end < segments.length && segments[end].bookName === currentBook) {
+      let totalLen = segmentWordIds[i].length;
+      let end = i + 1;
+      while (end < segments.length && areAdjacentSegments(segments[end - 1], segments[end])) {
         totalLen += segmentWordIds[end].length;
         end++;
       }
@@ -1267,7 +1277,7 @@ export function searchEvidencePassages(
 
         while (
           endIdx < index.segments.length &&
-          index.segments[endIdx].bookName === segment.bookName &&
+          areAdjacentSegments(index.segments[endIdx - 1], index.segments[endIdx]) &&
           accumTokens < windowSize
         ) {
           const targetSeg = index.segments[endIdx];
