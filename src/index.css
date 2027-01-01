@@ -11,6 +11,14 @@
     background-color: #FAF7F2;
     color: #1F1C18;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid #B45309;
+    outline-offset: 2px;
+  }
 }
 
 .font-serif-editorial {

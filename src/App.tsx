@@ -596,6 +596,11 @@ export function App() {
   const handleGoBackToHistoryIndex = (idx: number) => {
     if (idx < 0 || idx >= wordHistory.length) return;
     handleFocusWord(wordHistory[idx], idx);
+    requestAnimationFrame(() => {
+      if (!document.activeElement || document.activeElement === document.body) {
+        wordFocusBtnRef.current?.focus();
+      }
+    });
   };
 
   const handleSelectNode = (word: string) => {

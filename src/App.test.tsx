@@ -238,10 +238,31 @@ describe('App full DOM render with KJV New Testament', () => {
     });
     expect(container.textContent).toContain('Toggle shortcuts');
 
-    // Switch back to Word Focus and test excluding active focal word + disabling Hide on empty input
+    // Switch back to Word Focus and test history breadcrumb focus recovery + excluding active focal word + disabling Hide on empty input
     await act(async () => {
       (wordFocusNavBtn as HTMLButtonElement).click();
     });
+    const neighborNode = container.querySelector(
+      'g.graph-node:not([aria-label*="focal word"])'
+    ) as SVGGElement | null;
+    expect(neighborNode).not.toBeNull();
+    await act(async () => {
+      neighborNode!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true })
+      );
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const backCrumbBtn = container.querySelector(
+      'button[title^="Back to "]'
+    ) as HTMLButtonElement | null;
+    expect(backCrumbBtn).not.toBeNull();
+    backCrumbBtn!.focus();
+    await act(async () => {
+      backCrumbBtn!.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(document.activeElement).toBe(wordFocusNavBtn);
+    expect(container.querySelector('#word-search-listbox')).toBeNull();
     const excludeInput = container.querySelector(
       'input[aria-label="Exclude word from analysis"]'
     ) as HTMLInputElement;
