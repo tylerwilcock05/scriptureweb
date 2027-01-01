@@ -499,10 +499,10 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
     return counts;
   }, [authorCards]);
 
-  const distinctiveCutoff = Math.min(
-    4,
-    Math.max(2, Math.floor(cardsWithMatchesCount * 0.25))
-  );
+  const distinctiveCutoff =
+    cardsWithMatchesCount <= 2
+      ? 1
+      : Math.min(4, Math.max(2, Math.floor(cardsWithMatchesCount * 0.25)));
 
   const primaryDisplayWord =
     authorCards.find((c) => c.wordCount > 0)?.displayWord ?? focalWord;
@@ -899,6 +899,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                         type="button"
                         onClick={handleExportGridMarkdown}
                         title="Export comparison as Markdown"
+                        aria-label="Export comparison as Markdown"
                         className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-white px-2 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
                       >
                         <Download className="h-3 w-3" />
@@ -908,6 +909,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                         type="button"
                         onClick={handleExportGridCsv}
                         title="Export comparison table as CSV"
+                        aria-label="Export comparison table as CSV"
                         className="inline-flex items-center gap-1 rounded-lg border border-[#DFD6C7] bg-white px-2 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
                       >
                         .csv

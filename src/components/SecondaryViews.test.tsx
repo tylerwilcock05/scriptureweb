@@ -4639,6 +4639,50 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('input[aria-label="Filter matching passages"]')
     );
 
+    // WritersComparisonView: 2 matching authors should not mark shared companions Distinctive & export buttons expose aria-labels
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [['grace peace hope']] },
+            { name: '1 Peter', abbrev: '1Pet', chapters: [['grace peace joy']] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="grace"
+          bibleAuthors={{
+            writers: ['Paul', 'Peter'],
+            chapters: { Romans: ['Paul'], '1 Peter': ['Peter'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="grid"
+          minAuthorWords={0}
+        />
+      );
+    });
+    expect(
+      container.querySelector('button[aria-label="Export comparison as Markdown"]')
+    ).not.toBeNull();
+    expect(
+      container.querySelector('button[aria-label="Export comparison table as CSV"]')
+    ).not.toBeNull();
+    const gridBtns = Array.from(container.querySelectorAll('main button, section button'));
+    const peaceCompanionBtns = gridBtns.filter(
+      (b) => b.textContent?.includes('peace') && b.textContent?.includes('avg')
+    );
+    expect(peaceCompanionBtns.length).toBe(2);
+    for (const btn of peaceCompanionBtns) {
+      expect(btn.textContent).not.toContain('Distinctive');
+    }
+    const hopeCompanionBtn = gridBtns.find(
+      (b) => b.textContent?.includes('hope') && b.textContent?.includes('avg')
+    );
+    expect(hopeCompanionBtn?.textContent).toContain('Distinctive');
+
     act(() => {
       root.unmount();
     });
