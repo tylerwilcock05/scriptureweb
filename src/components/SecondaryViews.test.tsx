@@ -4968,6 +4968,75 @@ describe('Secondary components, worker comparison, and data hook', () => {
       container.querySelector('button[aria-label="Export study journal as Markdown"]')
     ).not.toBeNull();
 
+    // ControlsSidebar Escape clears exclude input & closes Combine Multiple Books without bubbling
+    const sidebarEscBubbleSpy = vi.fn();
+    await act(async () => {
+      root.render(
+        <div onKeyDown={sidebarEscBubbleSpy}>
+          <ControlsSidebar
+            scope="all"
+            customTitle=""
+            authorOptions={[]}
+            selectedAuthorId={null}
+            onChangeSelectedAuthor={() => {}}
+            onChangeScope={() => {}}
+            onOpenCustomModal={() => {}}
+            settings={BASE_INITIAL_SETTINGS}
+            onUpdateSettings={() => {}}
+            viewMode="ego"
+            maxGraphNodes={24}
+            onChangeMaxGraphNodes={() => {}}
+            includeCrossLinks={true}
+            onToggleCrossLinks={() => {}}
+            suggestedWords={[]}
+            focalWord="grace"
+            onSelectSuggestedWord={() => {}}
+            corpusStats={{ segmentCount: 1, vocabCount: 1, totalTokens: 1 }}
+          />
+        </div>
+      );
+    });
+    const exclInput = container.querySelector(
+      'input[aria-label="Exclude word from analysis"]'
+    ) as HTMLInputElement;
+    await act(async () => {
+      exclInput.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        exclInput,
+        'selah'
+      );
+      exclInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(exclInput.value).toBe('selah');
+    await act(async () => {
+      exclInput.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+    });
+    expect(exclInput.value).toBe('');
+    expect(document.activeElement).toBe(exclInput);
+    expect(sidebarEscBubbleSpy).not.toHaveBeenCalled();
+
+    const multiBookBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Combine Multiple Books')
+    ) as HTMLButtonElement;
+    await act(async () => {
+      multiBookBtn.click();
+    });
+    expect(multiBookBtn.getAttribute('aria-expanded')).toBe('true');
+    const firstSetBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Isaiah + 2 Nephi')
+    ) as HTMLButtonElement;
+    firstSetBtn.focus();
+    await act(async () => {
+      firstSetBtn.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+      );
+    });
+    expect(multiBookBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(multiBookBtn);
+    expect(sidebarEscBubbleSpy).not.toHaveBeenCalled();
+
     act(() => {
       root.unmount();
     });

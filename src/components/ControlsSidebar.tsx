@@ -289,7 +289,17 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
           </button>
 
           {showMultiBookPicker && (
-            <div className="mt-1.5 rounded-xl border border-[#E5DDD0] bg-white p-2.5 shadow-xs">
+            <div
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowMultiBookPicker(false);
+                  multiBookToggleRef.current?.focus();
+                }
+              }}
+              className="mt-1.5 rounded-xl border border-[#E5DDD0] bg-white p-2.5 shadow-xs"
+            >
               <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8E8273]">
                 Quick Cross-Book Sets
               </div>
@@ -843,6 +853,13 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
               aria-label="Exclude word from analysis"
               value={excludeInput}
               onChange={(e) => setExcludeInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && excludeInput) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setExcludeInput('');
+                }
+              }}
               placeholder="Exclude a word..."
               className="min-w-0 flex-1 rounded-lg border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-xs text-[#1F1C18] placeholder-[#A49888] focus:border-[#B45309] focus:outline-none"
             />
