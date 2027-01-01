@@ -174,6 +174,11 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
   useEffect(() => {
     if (!supportsWorker || !workerRef.current) return;
     if (params.segments.length === 0) {
+      vocabCacheRef.current = [];
+      lastSegmentsRef.current = null;
+      lastAuthorSegmentsRef.current = null;
+      setSettledSegments(null);
+      setResult(EMPTY_RESULT);
       setIsAnalyzing(false);
       return;
     }

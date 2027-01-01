@@ -4683,6 +4683,63 @@ describe('Secondary components, worker comparison, and data hook', () => {
     );
     expect(hopeCompanionBtn?.textContent).toContain('Distinctive');
 
+    // useProximityAnalysis clears stale Worker results when segments becomes empty
+    const prevWorker = globalThis.Worker;
+    class MockProximityWorker {
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      onerror: ((ev: Event) => void) | null = null;
+      private workerState = createProximityWorkerState();
+      postMessage(msg: unknown) {
+        const res = this.workerState.handleMessage(msg as never);
+        if (res && this.onmessage) {
+          this.onmessage({ data: res } as MessageEvent);
+        }
+      }
+      terminate() {}
+    }
+    (globalThis as { Worker: unknown }).Worker = MockProximityWorker;
+    let latestHookRes: ReturnType<typeof useProximityAnalysis> | null = null;
+    const ProxEmptyHarness: React.FC<{ segs: Array<{ id: string; reference: string; bookName: string; text: string }> }> = ({
+      segs,
+    }) => {
+      latestHookRes = useProximityAnalysis({
+        segments: segs,
+        authorSegments: null,
+        settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+        viewMode: 'ego',
+        focalWord: 'grace',
+        selectedWord: 'grace',
+        selectedPair: null,
+        bridgePair: ['grace', 'peace'],
+        maxGraphNodesEgo: 20,
+        maxGraphNodesGlobal: 40,
+        includeCrossLinks: true,
+        bookFilter: null,
+        maxPassages: 20,
+      });
+      return null;
+    };
+    try {
+      await act(async () => {
+        root.render(
+          <ProxEmptyHarness
+            segs={[{ id: 'Rom:1:7', reference: 'Romans 1:7', bookName: 'Romans', text: 'Grace and peace.' }]}
+          />
+        );
+      });
+      expect(latestHookRes!.vocabulary.length).toBeGreaterThan(0);
+      expect(latestHookRes!.graphData.nodes.length).toBeGreaterThan(0);
+
+      await act(async () => {
+        root.render(<ProxEmptyHarness segs={[]} />);
+      });
+      expect(latestHookRes!.vocabulary).toEqual([]);
+      expect(latestHookRes!.graphData.nodes).toEqual([]);
+      expect(latestHookRes!.isAnalyzing).toBe(false);
+    } finally {
+      (globalThis as { Worker: unknown }).Worker = prevWorker;
+    }
+
     act(() => {
       root.unmount();
     });

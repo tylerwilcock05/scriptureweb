@@ -165,11 +165,10 @@ describe('App full DOM render with KJV New Testament', () => {
       clearTopAuthorBtn!.click();
     });
     expect(container.querySelector('button[title="Clear author filter"]')).toBeNull();
-    const topSearchEl = container.querySelector(
-      'input[aria-label="Search word to focus or compare"]'
-    ) as HTMLInputElement;
-    expect(document.activeElement).toBe(topSearchEl);
-    topSearchEl.blur();
+    expect(document.activeElement).toBe(
+      container.querySelector('button[aria-label="Word Focus"]')
+    );
+    expect(container.querySelector('#word-search-listbox')).toBeNull();
 
     await act(async () => {
       (container.querySelector('button[aria-label="Compare Writers"]') as HTMLButtonElement).click();

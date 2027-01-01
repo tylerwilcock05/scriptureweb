@@ -123,6 +123,8 @@ export function App() {
   const [showRightDrawer, setShowRightDrawer] = useState(false);
   const leftDrawerBtnRef = useRef<HTMLButtonElement>(null);
   const rightDrawerBtnRef = useRef<HTMLButtonElement>(null);
+  const wordFocusBtnRef = useRef<HTMLButtonElement>(null);
+  const thematicMapBtnRef = useRef<HTMLButtonElement>(null);
   const drawerOpenRef = useRef({ left: false, right: false });
   drawerOpenRef.current = { left: showLeftDrawer, right: showRightDrawer };
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -919,6 +921,7 @@ export function App() {
         <div className="flex items-center gap-2">
           <div className="flex rounded-xl border border-[#DFD6C7] bg-[#F5EFE4] p-0.5">
             <button
+              ref={wordFocusBtnRef}
               type="button"
               onClick={() => {
                 setAuthorBucketFilter(null);
@@ -937,6 +940,7 @@ export function App() {
               <span className="hidden lg:inline">Word Focus</span>
             </button>
             <button
+              ref={thematicMapBtnRef}
               type="button"
               onClick={() => {
                 setAuthorBucketFilter(null);
@@ -1302,7 +1306,10 @@ export function App() {
                         type="button"
                         onClick={() => {
                           handleChangeSelectedAuthor(null);
-                          searchInputRef.current?.focus();
+                          (viewMode === 'global'
+                            ? thematicMapBtnRef.current
+                            : wordFocusBtnRef.current
+                          )?.focus();
                         }}
                         title="Clear author filter"
                         className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E] hover:bg-[#FDE68A]"
