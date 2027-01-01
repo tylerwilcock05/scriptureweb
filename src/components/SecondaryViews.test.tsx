@@ -3780,11 +3780,18 @@ describe('Secondary components, worker comparison, and data hook', () => {
       escAuthorInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(escAuthorInput.value).toBe('paul');
+    let authorSearchEscBubbled = false;
+    const onWindowAuthorEsc = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') authorSearchEscBubbled = true;
+    };
+    window.addEventListener('keydown', onWindowAuthorEsc);
     await act(async () => {
       escAuthorInput.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
       );
     });
+    window.removeEventListener('keydown', onWindowAuthorEsc);
+    expect(authorSearchEscBubbled).toBe(false);
     expect(escAuthorInput.value).toBe('');
     expect(document.activeElement).toBe(escAuthorInput);
 

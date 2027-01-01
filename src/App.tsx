@@ -128,6 +128,8 @@ export function App() {
   const drawerOpenRef = useRef({ left: false, right: false });
   drawerOpenRef.current = { left: showLeftDrawer, right: showRightDrawer };
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const showShortcutsRef = useRef(false);
+  showShortcutsRef.current = showShortcuts;
   const [copiedLink, triggerCopyLink] = useCopyFeedback<boolean>(1800);
   const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shortcutsBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -215,7 +217,12 @@ export function App() {
       } else if (e.key === 'Escape') {
         if (document.querySelector('[role="dialog"]')) return;
         setIsSearchOpen(false);
-        setShowShortcuts(false);
+        if (showShortcutsRef.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          setShowShortcuts(false);
+          return;
+        }
         if (drawerOpenRef.current.left || drawerOpenRef.current.right) {
           dismissDrawersAndRestoreFocus();
         }

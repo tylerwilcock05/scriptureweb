@@ -26,6 +26,10 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   bare: 'bear',
   borne: 'bear',
 
+  beateth: 'beat',
+  beating: 'beat',
+  beaten: 'beat',
+
   begat: 'beget',
   begotten: 'beget',
   begetteth: 'beget',
@@ -81,6 +85,10 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   careth: 'care',
   caring: 'care',
   cares: 'care',
+
+  caught: 'catch',
+  catcheth: 'catch',
+  catching: 'catch',
 
   casteth: 'cast',
   casting: 'cast',
@@ -147,6 +155,10 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   fell: 'fall',
   falleth: 'fall',
   falling: 'fall',
+
+  fought: 'fight',
+  fighteth: 'fight',
+  fighting: 'fight',
 
   fed: 'feed',
   feedeth: 'feed',
@@ -244,6 +256,9 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   led: 'lead',
   leadeth: 'lead',
   leading: 'lead',
+
+  lieth: 'lie',
+  lying: 'lie',
 
   lived: 'live',
   liveth: 'live',
@@ -428,6 +443,10 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   taketh: 'take',
   taking: 'take',
 
+  trod: 'tread',
+  trodden: 'tread',
+  treadeth: 'tread',
+
   walked: 'walk',
   walketh: 'walk',
   walkest: 'walk',
@@ -475,21 +494,29 @@ const IRREGULAR_AND_CURATED_LEMMAS: Record<string, string> = {
   kings: 'king',
   kingdoms: 'kingdom',
   lords: 'lord',
+  loaves: 'loaf',
   men: 'man',
   miracles: 'miracle',
   nations: 'nation',
+  oxen: 'ox',
   parables: 'parable',
   prophets: 'prophet',
   saints: 'saint',
   scribes: 'scribe',
   scriptures: 'scripture',
+  sheaves: 'sheaf',
   shepherds: 'shepherd',
   signs: 'sign',
   sons: 'son',
   souls: 'soul',
   spirits: 'spirit',
+  staves: 'staff',
+  teeth: 'tooth',
   temples: 'temple',
+  thieves: 'thief',
   tongues: 'tongue',
+  wives: 'wife',
+  wolves: 'wolf',
   women: 'woman',
   words: 'word',
 };

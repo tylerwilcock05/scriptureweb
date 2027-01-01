@@ -816,6 +816,7 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                       onKeyDown={(e) => {
                         if (e.key === 'Escape' && authorSearch) {
                           e.preventDefault();
+                          e.stopPropagation();
                           setAuthorSearch('');
                         }
                       }}

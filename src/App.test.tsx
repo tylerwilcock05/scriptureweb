@@ -324,6 +324,18 @@ describe('App full DOM render with KJV New Testament', () => {
       toggleSettingsBtn.click();
     });
     expect(container.querySelector('[data-testid="drawer-backdrop"]')).not.toBeNull();
+    // Opening shortcuts popover while drawer is open: first Escape closes only shortcuts, second Escape closes drawer
+    if (!container.querySelector('[aria-label="Keyboard shortcuts reference"]')) {
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+      });
+    }
+    expect(container.querySelector('[aria-label="Keyboard shortcuts reference"]')).not.toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(container.querySelector('[aria-label="Keyboard shortcuts reference"]')).toBeNull();
+    expect(container.querySelector('[data-testid="drawer-backdrop"]')).not.toBeNull();
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
