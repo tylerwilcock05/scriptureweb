@@ -87,6 +87,14 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
   const clearFilterBtnRef = useRef<HTMLButtonElement>(null);
   const zoomInBtnRef = useRef<HTMLButtonElement>(null);
 
+  const focusGraphAfterMutation = () => {
+    requestAnimationFrame(() => {
+      const nextTarget =
+        svgRef.current?.querySelector<SVGGElement>('g.graph-node') ?? zoomInBtnRef.current;
+      nextTarget?.focus();
+    });
+  };
+
   const [dimensions, setDimensions] = useState({ width: 820, height: 620 });
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [hoveredLinkId, setHoveredLinkId] = useState<string | null>(null);
@@ -564,12 +572,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                   type="button"
                   onClick={() => {
                     onLowerMinFreq();
-                    requestAnimationFrame(() => {
-                      const nextTarget =
-                        svgRef.current?.querySelector<SVGGElement>('g.graph-node') ??
-                        zoomInBtnRef.current;
-                      nextTarget?.focus();
-                    });
+                    focusGraphAfterMutation();
                   }}
                   className="mt-4 rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#92400E]"
                 >
@@ -910,7 +913,10 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => onFocusNode(selectedNode.id)}
+              onClick={() => {
+                onFocusNode(selectedNode.id);
+                focusGraphAfterMutation();
+              }}
               className="rounded-lg bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] transition hover:bg-[#FDE68A]"
             >
               Re-center
@@ -920,12 +926,7 @@ export const NetworkGraph: React.FC<NetworkGraphProps> = ({
                 type="button"
                 onClick={() => {
                   onExcludeWord(selectedNode.id);
-                  requestAnimationFrame(() => {
-                    const nextTarget =
-                      svgRef.current?.querySelector<SVGGElement>('g.graph-node') ??
-                      zoomInBtnRef.current;
-                    nextTarget?.focus();
-                  });
+                  focusGraphAfterMutation();
                 }}
                 title={`Hide "${selectedNode.label}" from analysis`}
                 aria-label={`Exclude ${selectedNode.label}`}

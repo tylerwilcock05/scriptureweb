@@ -682,7 +682,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     {!isFocalWord && (
                       <button
                         type="button"
-                        onClick={() => onCenterOnWord(selectedWord)}
+                        onClick={() => {
+                          onCenterOnWord(selectedWord);
+                          requestAnimationFrame(() => relatedTabBtnRef.current?.focus());
+                        }}
                         className="inline-flex items-center gap-1 rounded-xl bg-[#B45309] px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#92400E]"
                       >
                         <Crosshair className="h-3.5 w-3.5" />
@@ -692,7 +695,10 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     {onExcludeWord && (
                       <button
                         type="button"
-                        onClick={() => onExcludeWord(selectedWord)}
+                        onClick={() => {
+                          onExcludeWord(selectedWord);
+                          requestAnimationFrame(() => relatedTabBtnRef.current?.focus());
+                        }}
                         title={`Hide "${selectedWordDisplay}" from analysis`}
                         aria-label={`Exclude ${selectedWordDisplay}`}
                         className="rounded-xl border border-[#DFD6C7] bg-[#FAF7F2] p-1.5 text-[#7A6F61] transition hover:border-[#B84A39]/50 hover:bg-[#FEF2F2] hover:text-[#B84A39]"

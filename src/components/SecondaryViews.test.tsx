@@ -4740,6 +4740,96 @@ describe('Secondary components, worker comparison, and data hook', () => {
       (globalThis as { Worker: unknown }).Worker = prevWorker;
     }
 
+    // Center Graph & header Exclude buttons in InspectorPanel + Re-center in NetworkGraph restore focus cleanly
+    const onHeaderCenter = vi.fn();
+    const onHeaderExclude = vi.fn();
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="related"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="peace"
+          selectedWordDisplay="Peace"
+          selectedWordFreq={8}
+          focalWord="grace"
+          isFocalWord={false}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={onHeaderCenter}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          onExcludeWord={onHeaderExclude}
+          journalEntries={[]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    const centerHeaderBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Center Graph')
+    ) as HTMLButtonElement;
+    centerHeaderBtn.focus();
+    await act(async () => {
+      centerHeaderBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(onHeaderCenter).toHaveBeenCalledWith('peace');
+    const relTabAfterCenter = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Related')
+    );
+    expect(document.activeElement).toBe(relTabAfterCenter);
+
+    const headerExcludeSelBtn = container.querySelector(
+      'button[aria-label="Exclude Peace"]'
+    ) as HTMLButtonElement;
+    headerExcludeSelBtn.focus();
+    await act(async () => {
+      headerExcludeSelBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(onHeaderExclude).toHaveBeenCalledWith('peace');
+    expect(document.activeElement).toBe(relTabAfterCenter);
+
+    const onGraphRecenter = vi.fn();
+    await act(async () => {
+      root.render(
+        <NetworkGraph
+          graphData={{
+            nodes: [
+              { id: 'grace', label: 'Grace', frequency: 10, degree: 1, totalStrength: 5, cluster: 0, isFocal: true },
+              { id: 'peace', label: 'Peace', frequency: 8, degree: 1, totalStrength: 4, cluster: 1 },
+            ],
+            links: [],
+            clusterCount: 2,
+          }}
+          viewMode="ego"
+          selectedWord="peace"
+          selectedPair={null}
+          onSelectNode={() => {}}
+          onFocusNode={onGraphRecenter}
+          onSelectLink={() => {}}
+        />
+      );
+    });
+    const recenterGraphBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Re-center'
+    ) as HTMLButtonElement;
+    recenterGraphBtn.focus();
+    await act(async () => {
+      recenterGraphBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
+    });
+    expect(onGraphRecenter).toHaveBeenCalledWith('peace');
+    expect(document.activeElement?.getAttribute('data-node-id')).toBe('grace');
+
     act(() => {
       root.unmount();
     });
