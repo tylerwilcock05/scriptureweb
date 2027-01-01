@@ -4857,6 +4857,117 @@ describe('Secondary components, worker comparison, and data hook', () => {
     );
     expect(gracePeacePresetBtn?.getAttribute('aria-pressed')).toBe('true');
 
+    // Descriptive aria-labels on Bridge, Diff, and Journal Markdown export buttons
+    await act(async () => {
+      root.render(
+        <BridgeWordsView
+          vocabulary={[
+            { id: 0, word: 'grace', displayWord: 'Grace', frequency: 55 },
+            { id: 1, word: 'peace', displayWord: 'Peace', frequency: 40 },
+          ]}
+          bridges={[
+            {
+              word: 'faith',
+              displayWord: 'Faith',
+              frequency: 30,
+              scoreToA: 4,
+              scoreToB: 3,
+              bridgeScore: 3.4,
+              countWithA: 5,
+              countWithB: 4,
+              avgDistToA: 2,
+              avgDistToB: 2.5,
+              sharedVerseCount: 1,
+            },
+          ]}
+          scope="all"
+          wordA="grace"
+          wordB="peace"
+          displayA="Grace"
+          displayB="Peace"
+          hasA={true}
+          hasB={true}
+          onChangePair={() => {}}
+          onInspectBridgeLink={() => {}}
+          onFocusWordInGraph={() => {}}
+        />
+      );
+    });
+    expect(
+      container.querySelector('button[aria-label="Export bridge words as Markdown"]')
+    ).not.toBeNull();
+
+    await act(async () => {
+      root.render(
+        <WritersComparisonView
+          books={[
+            { name: 'Romans', abbrev: 'Rom', chapters: [['grace peace hope']] },
+            { name: '1 Peter', abbrev: '1Pet', chapters: [['grace peace joy']] },
+          ]}
+          scope="all"
+          settings={{ ...BASE_INITIAL_SETTINGS, minWordFreq: 1 }}
+          focalWord="grace"
+          bibleAuthors={{
+            writers: ['Paul', 'Peter'],
+            chapters: { Romans: ['Paul'], '1 Peter': ['Peter'] },
+          }}
+          bomAuthors={null}
+          bomAuthorMode="speakers"
+          onChangeBomAuthorMode={() => {}}
+          onSelectWord={() => {}}
+          onInspectAuthorPair={() => {}}
+          compareMode="diff"
+          minAuthorWords={0}
+          diffAuthorAId="bible:Paul"
+          diffAuthorBId="bible:Peter"
+        />
+      );
+    });
+    expect(
+      container.querySelector('button[aria-label="Export author diff as Markdown"]')
+    ).not.toBeNull();
+
+    await act(async () => {
+      root.render(
+        <InspectorPanel
+          activeTab="journal"
+          onChangeTab={() => {}}
+          allBooks={[]}
+          isCustomScope={false}
+          selectedWord="grace"
+          selectedWordDisplay="Grace"
+          selectedWordFreq={1}
+          focalWord="grace"
+          isFocalWord={true}
+          relatedWords={[]}
+          selectedPair={null}
+          selectedPairDisplays={null}
+          evidenceResult={{ totalCount: 0, bookCounts: {}, matches: [] }}
+          bookFilter={null}
+          onChangeBookFilter={() => {}}
+          onCenterOnWord={() => {}}
+          onSelectPair={() => {}}
+          onClearPair={() => {}}
+          journalEntries={[
+            {
+              id: 'note:1',
+              kind: 'note',
+              reference: 'Study Note',
+              note: 'Saved reflection',
+              createdAt: '2026-01-01T00:00:00Z',
+            },
+          ]}
+          onToggleSaveVerse={() => {}}
+          onToggleSavePair={() => {}}
+          onUpdateJournalNote={() => {}}
+          onRemoveJournalEntry={() => {}}
+        />
+      );
+    });
+    expect(
+      container.querySelector('button[aria-label="Export study journal as Markdown"]')
+    ).not.toBeNull();
+
     act(() => {
       root.unmount();
     });

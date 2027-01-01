@@ -990,6 +990,8 @@ export const WritersComparisonView: React.FC<WritersComparisonViewProps> = ({
                     <button
                       type="button"
                       onClick={handleExportDiffMarkdown}
+                      title="Download author diff as Markdown"
+                      aria-label="Export author diff as Markdown"
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-3 py-2 text-xs font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
                     >
                       <Download className="h-3.5 w-3.5" />

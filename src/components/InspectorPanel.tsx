@@ -1482,6 +1482,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                       type="button"
                       disabled={journalExportTargets.length === 0}
                       onClick={handleExportMarkdown}
+                      title="Download study journal as Markdown"
+                      aria-label="Export study journal as Markdown"
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Download className="h-3.5 w-3.5" />

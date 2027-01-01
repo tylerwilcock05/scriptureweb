@@ -591,6 +591,8 @@ export const BridgeWordsView: React.FC<BridgeWordsViewProps> = ({
                   <button
                     type="button"
                     onClick={handleExportMarkdown}
+                    title="Download bridge words as Markdown"
+                    aria-label="Export bridge words as Markdown"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFD6C7] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4A4238] transition hover:border-[#B45309] hover:text-[#92400E]"
                   >
                     <Download className="h-3.5 w-3.5" />
