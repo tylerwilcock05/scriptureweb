@@ -774,10 +774,12 @@ describe('UI and worker helpers', () => {
       'Genesis',
       '1 Nephi',
     ]);
-    expect(buildDivisionBuckets(combinedBooks, 'books:Genesis,1 Nephi', null, null).map((d) => d.name)).toEqual([
+    const combinedDivs = buildDivisionBuckets(combinedBooks, 'books:Genesis,1 Nephi', null, null);
+    expect(combinedDivs.map((d) => d.name)).toEqual([
       'Old Testament',
       'Book of Mormon',
     ]);
+    expect(combinedDivs.map((d) => d.subtitle)).toEqual(['Genesis', '1 Nephi']);
     // Scoped divisions respect single-book and study-lens chapter subsets strictly
     const lensBooks: BibleBook[] = [
       {
@@ -801,6 +803,7 @@ describe('UI and worker helpers', () => {
     ]);
     const resDivs = buildDivisionBuckets(lensBooks, 'lens:resurrection', null, null);
     expect(resDivs.map((d) => d.name)).toEqual(['The Gospels', 'Pauline Epistles']);
+    expect(resDivs.map((d) => d.subtitle)).toEqual(['Matthew (1 ch)', '1 Corinthians (1 ch)']);
     expect(resDivs[0].segments.map((s) => s.chapter)).toEqual([28]);
     expect(resDivs[1].segments.map((s) => s.chapter)).toEqual([15]);
     expect(buildAuthorBuckets(combinedBooks, 'books:Genesis,1 Nephi', null, null).title).toBe(

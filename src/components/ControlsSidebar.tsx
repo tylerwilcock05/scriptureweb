@@ -249,15 +249,19 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
               </option>
             ))}
           </optgroup>
-          {scope.startsWith('books:') && (
-            <optgroup label="Custom Book Combination">
-              <option value={scope}>
-                Combined ({parseBooksScope(scope).length} books):{' '}
-                {parseBooksScope(scope).slice(0, 2).join(', ')}
-                {parseBooksScope(scope).length > 2 ? '…' : ''}
-              </option>
-            </optgroup>
-          )}
+          {scope.startsWith('books:') && (() => {
+            const combinedBooks = parseBooksScope(scope);
+            return (
+              <optgroup label="Custom Book Combination">
+                <option value={scope}>
+                  Combined ({combinedBooks.length}{' '}
+                  {combinedBooks.length === 1 ? 'book' : 'books'}):{' '}
+                  {combinedBooks.slice(0, 2).join(', ')}
+                  {combinedBooks.length > 2 ? '…' : ''}
+                </option>
+              </optgroup>
+            );
+          })()}
           {scope === 'custom' && (
             <optgroup label="Your Text">
               <option value="custom">Custom: {customTitle}</option>

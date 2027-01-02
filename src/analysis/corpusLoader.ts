@@ -1106,6 +1106,8 @@ export function buildDivisionBuckets(
 
   const bookMap = new Map(scopedBooks.map((b) => [b.name, b]));
 
+  const fullBookChapterTotals = new Map(books.map((b) => [b.name, b.chapters.length]));
+
   const makeBucket = (
     id: string,
     name: string,
@@ -1126,7 +1128,29 @@ export function buildDivisionBuckets(
       (sum, s) => sum + s.text.split(/\s+/).length,
       0
     );
-    return { id, name, subtitle, volume, wordCountEstimate, segments };
+
+    let effectiveSubtitle = subtitle;
+    if (selected.length < bookNames.length || lensChapterMap !== null) {
+      const chaptersByBook = new Map<string, Set<number>>();
+      for (const seg of rawSegs) {
+        if (seg.chapter === undefined) continue;
+        let chSet = chaptersByBook.get(seg.bookName);
+        if (!chSet) {
+          chSet = new Set<number>();
+          chaptersByBook.set(seg.bookName, chSet);
+        }
+        chSet.add(seg.chapter);
+      }
+      const bookChapterCounts = new Map<string, number>();
+      for (const [bName, chSet] of chaptersByBook.entries()) {
+        bookChapterCounts.set(bName, chSet.size);
+      }
+      if (bookChapterCounts.size > 0) {
+        effectiveSubtitle = summarizeBookChapters(bookChapterCounts, fullBookChapterTotals);
+      }
+    }
+
+    return { id, name, subtitle: effectiveSubtitle, volume, wordCountEstimate, segments };
   };
 
   let specs: Array<[string, string, string, 'Bible' | 'Book of Mormon', readonly string[]]>;
