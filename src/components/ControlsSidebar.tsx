@@ -107,6 +107,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
   const [excludeInput, setExcludeInput] = useState('');
   const excludeInputRef = useRef<HTMLInputElement>(null);
   const multiBookToggleRef = useRef<HTMLButtonElement>(null);
+  const windowSizeSliderRef = useRef<HTMLInputElement>(null);
   const [showGuidedThemes, setShowGuidedThemes] = useState(true);
   const [showMultiBookPicker, setShowMultiBookPicker] = useState(false);
   const [multiBooksSelected, setMultiBooksSelected] = useState<string[]>(() =>
@@ -617,7 +618,10 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
           {hasCustomSettings && onResetSettings && (
             <button
               type="button"
-              onClick={onResetSettings}
+              onClick={() => {
+                onResetSettings();
+                requestAnimationFrame(() => windowSizeSliderRef.current?.focus());
+              }}
               title="Reset proximity and word filters to defaults"
               className="inline-flex items-center gap-1 rounded-lg border border-[#E5DDD0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7A6F61] transition hover:border-[#B45309] hover:text-[#92400E]"
             >
@@ -636,6 +640,7 @@ export const ControlsSidebar: React.FC<ControlsSidebarProps> = ({
             </span>
           </div>
           <input
+            ref={windowSizeSliderRef}
             type="range"
             aria-label="Word distance window"
             min={1}

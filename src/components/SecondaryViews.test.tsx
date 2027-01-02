@@ -348,6 +348,54 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     expect(capturedOtSignal?.aborted).toBe(true);
 
+    // Aborting mid-flight before bom-authors settles does not permanently block retrying bom-authors
+    let bomAuthorsAttempts = 0;
+    const sampleBomAuthors = {
+      plateWriters: ['Nephi'],
+      speakers: ['Nephi'],
+      speakerWordCounts: { Nephi: 600 },
+      books: {},
+    };
+    globalThis.fetch = vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      const s = String(url);
+      if (s.includes('bom-authors')) {
+        bomAuthorsAttempts += 1;
+        if (bomAuthorsAttempts === 1) {
+          return new Promise<Response>((_res, rej) => {
+            init?.signal?.addEventListener('abort', () =>
+              rej(new DOMException('Aborted', 'AbortError'))
+            );
+          });
+        }
+        return Promise.resolve({ ok: true, json: async () => sampleBomAuthors } as Response);
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => (s.includes('bible-authors') ? sampleAuthors : sampleBook),
+      } as Response);
+    }) as typeof fetch;
+
+    const retryAbortContainer = document.createElement('div');
+    const retryAbortRoot = createRoot(retryAbortContainer);
+    await act(async () => {
+      retryAbortRoot.render(React.createElement(HookReader, { scope: 'bom' }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(bomAuthorsAttempts).toBe(1);
+    await act(async () => {
+      retryAbortRoot.render(React.createElement(HookReader, { scope: 'all' }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    await act(async () => {
+      retryAbortRoot.render(React.createElement(HookReader, { scope: 'bom' }));
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(bomAuthorsAttempts).toBe(2);
+    expect(latestState!.bomAuthors?.speakers).toEqual(['Nephi']);
+    act(() => {
+      retryAbortRoot.unmount();
+    });
+
     globalThis.fetch = prevFetch;
   });
 
@@ -1186,12 +1234,17 @@ describe('Secondary components, worker comparison, and data hook', () => {
     });
     const resetBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.trim() === 'Reset'
-    );
+    ) as HTMLButtonElement;
     expect(resetBtn).toBeDefined();
+    resetBtn.focus();
     await act(async () => {
-      resetBtn!.click();
+      resetBtn.click();
+      await new Promise((r) => setTimeout(r, 25));
     });
     expect(onResetSettings).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(
+      container.querySelector('input[aria-label="Word distance window"]')
+    );
 
     // 2. WritersComparisonView Find author input + hidden small-author hint + Swap button
     const onChangeDiffAuthors = vi.fn();

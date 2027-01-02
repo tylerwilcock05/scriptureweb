@@ -135,13 +135,19 @@ export function useScriptureData(scope: ScopePreset) {
       );
     }
     if (needsBom && bomAuthors === null && !bomAuthorsAttemptedRef.current) {
-      bomAuthorsAttemptedRef.current = true;
       fetches.push(
         fetchJsonWithCache<BomAuthorsData>('/data/bom-authors.json', true, controller?.signal)
           .then((data) => {
+            if (!controller?.signal.aborted) {
+              bomAuthorsAttemptedRef.current = true;
+            }
             if (data) nextBomAuthors = data;
           })
-          .catch(() => {})
+          .catch(() => {
+            if (!controller?.signal.aborted) {
+              bomAuthorsAttemptedRef.current = true;
+            }
+          })
       );
     }
 
