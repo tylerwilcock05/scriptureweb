@@ -4743,6 +4743,114 @@ describe('Secondary components, worker comparison, and data hook', () => {
       expect(latestHookRes!.vocabulary).toEqual([]);
       expect(latestHookRes!.graphData.nodes).toEqual([]);
       expect(latestHookRes!.isAnalyzing).toBe(false);
+
+      // Async queued Worker: superseded request vocabulary is still cached & empty resets reject stale in-flight replies
+      const proxQueue: Array<{ target: { onmessage: ((ev: MessageEvent) => void) | null }; data: unknown }> = [];
+      const cmpQueue: Array<{ target: { onmessage: ((ev: MessageEvent) => void) | null }; data: unknown }> = [];
+      class DeferredWorker {
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        onerror: ((ev: Event) => void) | null = null;
+        private isCompare: boolean;
+        private proxState = createProximityWorkerState();
+        private cmpState = createAuthorCompareWorkerState();
+        constructor(url: URL) {
+          this.isCompare = String(url).includes('authorCompareWorker');
+        }
+        postMessage(msg: unknown) {
+          const res = this.isCompare
+            ? this.cmpState.handleMessage(msg as never)
+            : this.proxState.handleMessage(msg as never);
+          if (res) {
+            (this.isCompare ? cmpQueue : proxQueue).push({ target: this, data: res });
+          }
+        }
+        terminate() {}
+      }
+      (globalThis as { Worker: unknown }).Worker = DeferredWorker;
+
+      let asyncProxRes: ReturnType<typeof useProximityAnalysis> | null = null;
+      let asyncCmpRes: ReturnType<typeof useAuthorComparison> | null = null;
+      const AsyncHarness: React.FC<{
+        segs: Array<{ id: string; reference: string; bookName: string; text: string }>;
+        focal: string;
+        buckets: Array<{ id: string; name: string; subtitle: string; volume: 'Bible'; wordCountEstimate: number; segments: Array<{ id: string; reference: string; bookName: string; text: string }> }>;
+      }> = ({ segs, focal, buckets }) => {
+        asyncProxRes = useProximityAnalysis({
+          segments: segs,
+          authorSegments: null,
+          settings: { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+          viewMode: 'ego',
+          focalWord: focal,
+          selectedWord: focal,
+          selectedPair: null,
+          bridgePair: ['grace', 'peace'],
+          maxGraphNodesEgo: 20,
+          maxGraphNodesGlobal: 40,
+          includeCrossLinks: true,
+          bookFilter: null,
+          maxPassages: 20,
+        });
+        asyncCmpRes = useAuthorComparison(
+          buckets,
+          { ...BASE_INITIAL_SETTINGS, minWordFreq: 1 },
+          focal
+        );
+        return null;
+      };
+
+      const asyncSegs = [
+        { id: 'Mosiah:2:1', reference: 'Mosiah 2:1', bookName: 'Mosiah', text: 'Atonement mercy peace covenant.' },
+      ];
+      const asyncBuckets = [
+        {
+          id: 'bible:Paul',
+          name: 'Paul',
+          subtitle: 'Romans',
+          volume: 'Bible' as const,
+          wordCountEstimate: 1000,
+          segments: [{ id: 'Rom:1:7', reference: 'Romans 1:7', bookName: 'Romans', text: 'Grace mercy peace.' }],
+        },
+      ];
+      await act(async () => {
+        root.render(<AsyncHarness segs={asyncSegs} focal="atonement" buckets={asyncBuckets} />);
+      });
+      await act(async () => {
+        root.render(<AsyncHarness segs={asyncSegs} focal="mercy" buckets={asyncBuckets} />);
+      });
+      expect(proxQueue.length).toBe(2);
+      await act(async () => {
+        for (const item of proxQueue.splice(0)) {
+          item.target.onmessage?.({ data: item.data } as MessageEvent);
+        }
+        for (const item of cmpQueue.splice(0)) {
+          item.target.onmessage?.({ data: item.data } as MessageEvent);
+        }
+      });
+      expect(asyncProxRes!.vocabulary.some((v) => v.word === 'atonement')).toBe(true);
+      expect(asyncProxRes!.effectiveFocalWord).toBe('mercy');
+      expect(asyncCmpRes!.cardStats.length).toBe(1);
+
+      // Enqueue response then clear segments/buckets to empty before flushing: late reply must stay cleared
+      await act(async () => {
+        root.render(<AsyncHarness segs={asyncSegs} focal="covenant" buckets={asyncBuckets} />);
+      });
+      expect(proxQueue.length).toBe(1);
+      expect(cmpQueue.length).toBe(1);
+      await act(async () => {
+        root.render(<AsyncHarness segs={[]} focal="covenant" buckets={[]} />);
+      });
+      await act(async () => {
+        for (const item of proxQueue.splice(0)) {
+          item.target.onmessage?.({ data: item.data } as MessageEvent);
+        }
+        for (const item of cmpQueue.splice(0)) {
+          item.target.onmessage?.({ data: item.data } as MessageEvent);
+        }
+      });
+      expect(asyncProxRes!.vocabulary).toEqual([]);
+      expect(asyncProxRes!.graphData.nodes).toEqual([]);
+      expect(asyncCmpRes!.cardStats).toEqual([]);
+      expect(asyncCmpRes!.isComparing).toBe(false);
     } finally {
       (globalThis as { Worker: unknown }).Worker = prevWorker;
     }

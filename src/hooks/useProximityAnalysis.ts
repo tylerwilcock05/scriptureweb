@@ -61,6 +61,8 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
   const workerRef = useRef<Worker | null>(null);
   const syncStateRef = useRef<ReturnType<typeof createProximityWorkerState> | null>(null);
   const requestIdRef = useRef(0);
+  const minValidRequestIdRef = useRef(0);
+  const vocabVersionRef = useRef(0);
   const vocabCacheRef = useRef<WordEntry[]>([]);
   const lastSegmentsRef = useRef<CorpusSegment[] | null>(null);
   const lastAuthorSegmentsRef = useRef<CorpusSegment[] | null>(null);
@@ -91,10 +93,12 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
       for (const key of segmentsByReqRef.current.keys()) {
         if (key <= data.requestId) segmentsByReqRef.current.delete(key);
       }
-      if (data.requestId < requestIdRef.current) return;
-      if (data.vocabulary) {
+      if (data.requestId < minValidRequestIdRef.current) return;
+      if (data.vocabulary && data.vocabVersion >= vocabVersionRef.current) {
+        vocabVersionRef.current = data.vocabVersion;
         vocabCacheRef.current = data.vocabulary;
       }
+      if (data.requestId < requestIdRef.current) return;
       if (reqSegs) {
         setSettledSegments(reqSegs);
       }
@@ -174,6 +178,9 @@ export function useProximityAnalysis(params: UseProximityAnalysisParams) {
   useEffect(() => {
     if (!supportsWorker || !workerRef.current) return;
     if (params.segments.length === 0) {
+      minValidRequestIdRef.current = ++requestIdRef.current;
+      segmentsByReqRef.current.clear();
+      vocabVersionRef.current = 0;
       vocabCacheRef.current = [];
       lastSegmentsRef.current = null;
       lastAuthorSegmentsRef.current = null;

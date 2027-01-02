@@ -98,6 +98,10 @@ export function useAuthorComparison(
   useEffect(() => {
     if (!supportsWorker || !workerRef.current) return;
     if (buckets.length === 0) {
+      requestIdRef.current += 1;
+      bucketsByReqRef.current.clear();
+      lastBucketsRef.current = null;
+      setSettledBuckets(null);
       setCards([]);
       setDiffContext(null);
       setIsComparing(false);
